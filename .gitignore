@@ -1,0 +1,34 @@
+# Environments
+venv/
+.venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+
+# Data and Models
+Datasets/
+optimizer_*/
+*.safetensors
+*.pt
+*.bin
+*.jsonl
+*.csv
+
+# Logs
+*.log
+*.txt
+
+# IDE
+.vscode/
+.idea/
+
+# Agent Folders
+.agents/
