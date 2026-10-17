@@ -9,6 +9,8 @@ This document serves as a ledger for all fine-tuned models in the workspace to f
 | `optimizer_lora` | `t5-small` | 60,801,536 (Base: 60,506,624, Trainable: 294,912) | LoRA (Low-Rank Adaptation) | `Datasets/prompt1000.jsonl` |
 | `optimizer_full` | `t5-small` | 60,506,624 (Base: 60,506,624, Trainable: 60,506,624) | Full Fine-Tune with AdamW | `Datasets/prompt1000.jsonl` |
 | `optimizer_full_adafactor` | `t5-small` | 60,506,624 (Base: 60,506,624, Trainable: 60,506,624) | Full Fine-Tune with Adafactor | `Datasets/prompt1000.jsonl` |
+| `optimizer_v3_flan_adafactor` | `google/flan-t5-base` | 247,577,856 (Base: ~248M, Trainable: ~248M) | Native Full Fine-Tune with Adafactor | `Datasets/agentlans_optimized_pairs.jsonl` |
+| `optimizer_flan_adamw` | `google/flan-t5-base` | 247,577,856 (Base: ~248M, Trainable: ~248M) | Native Full Fine-Tune with AdamW | `Datasets/agentlans_optimized_pairs.jsonl` |
 
 ---
 
@@ -88,6 +90,58 @@ This document serves as a ledger for all fine-tuned models in the workspace to f
 
 ---
 
+### 4. `optimizer_v3_flan_adafactor`
+- **Location:** `archive_flan_t5/optimizer_v3_flan_adafactor/`
+- **Training Script:** `archive_flan_t5/train_v3_flan.py`
+- **Base Architecture:** `google/flan-t5-base` (Seq2Seq Transformer)
+- **Base Parameters:** 247,577,856 (~248M)
+- **Trainable Parameters:** 247,577,856 (100% of parameters updated)
+- **Total Parameters:** 247,577,856
+- **Algorithm / Approach:** Native PyTorch Full Model Fine-Tuning with Adafactor on CUDA GPU
+- **Optimizer:** `transformers.optimization.Adafactor` (`scale_parameter=False`, `relative_step=False`, `warmup_init=False`)
+- **Hyperparameters:**
+  - `learning_rate`: 1e-3
+  - `per_device_train_batch_size`: 2 (with gradient accumulation steps = 2, effective batch size = 4)
+  - `num_train_epochs`: 3 (16,617 steps per epoch)
+  - `mixed_precision`: PyTorch AMP (`torch.amp.autocast("cuda")` with `GradScaler`)
+- **Dataset:** `Datasets/agentlans_optimized_pairs.jsonl` (66,468 prompt engineering pairs synthesized by Llama-3-Groq-8B)
+- **Artifacts Saved:**
+  - Full model weights (`model.safetensors`, ~990 MB)
+  - Model configurations (`config.json`, `generation_config.json`)
+  - Tokenizer configurations (`tokenizer.json`, `tokenizer_config.json`)
+  - Training logs: `archive_flan_t5/train_v3_flan.txt`
+
+---
+
+### 5. `optimizer_flan_adamw`
+- **Location:** `optimizer_flan_adamw/`
+- **Training Script:** `train_flan_adamw.py`
+- **Base Architecture:** `google/flan-t5-base` (Seq2Seq Transformer)
+- **Base Parameters:** 247,577,856 (~248M)
+- **Trainable Parameters:** 247,577,856 (100% of parameters updated)
+- **Total Parameters:** 247,577,856
+- **Algorithm / Approach:** Native PyTorch Full Model Fine-Tuning with AdamW on CUDA GPU
+- **Optimizer:** `torch.optim.AdamW` (`lr=5e-5`, `weight_decay=0.01`, `eps=1e-8`, gradient clipping `max_norm=1.0`)
+- **Hyperparameters:**
+  - `learning_rate`: 5e-5
+  - `per_device_train_batch_size`: 4 (with gradient accumulation steps = 2, effective batch size = 8)
+  - `num_train_epochs`: 3 (16,617 steps per epoch, 49,851 total optimization updates)
+  - `mixed_precision`: PyTorch AMP native `bfloat16` (`torch.amp.autocast("cuda", dtype=torch.bfloat16)`)
+- **Dataset:** `Datasets/agentlans_optimized_pairs.jsonl` (66,468 prompt engineering pairs synthesized by Llama-3-Groq-8B)
+- **Training Metrics:**
+  - Epoch 1 Average Loss: 0.5237 (36.6 mins)
+  - Epoch 2 Average Loss: 0.3655 (36.7 mins)
+  - Epoch 3 Average Loss: 0.3444 (37.2 mins)
+  - Total Training Time: 110.5 mins on NVIDIA GeForce RTX 4070
+- **Artifacts Saved:**
+  - Full model weights (`model.safetensors`, ~990 MB)
+  - Checkpoints: `checkpoint-epoch-1/`, `checkpoint-epoch-2/`, `checkpoint-epoch-3/`
+  - Model configurations (`config.json`, `generation_config.json`)
+  - Tokenizer configurations (`tokenizer.json`, `tokenizer_config.json`)
+  - Execution log: `train_flan_adamw.txt`
+
+---
+
 ## Archived & Pilot Directories
 
 ### `optimizer_lora copy`
@@ -98,9 +152,14 @@ This document serves as a ledger for all fine-tuned models in the workspace to f
 - **Relationship:** Superseded by `optimizer_lora`, which was trained on the full 1,000-example dataset for 1,500 steps. Retained for historical verification.
 
 ### `archive_v1_t5/`
-- **Status:** Historical Model & Script Archive
+- **Status:** Historical Model & Script Archive (Phase V1 - T5-Small)
 - **Description:** Prior Phase V1 T5 model training runs (`optimizer_lora`, `optimizer_full`, `optimizer_full_adafactor`, `optimizer_lora copy`), logs (`adafactor_1000.txt`, `adamw_1000.txt`, etc.), and training scripts (`train.py`, `train_adamw.py`, `train_adafactor.py`) were relocated into `archive_v1_t5/` to safeguard previous artifacts against accidental overwriting (per `Docs/t5-small_details.md`).
 - **Dataset Preservation:** The 1,000-sample training dataset `Datasets/prompt1000.jsonl` used for T5 runs is preserved in `Datasets/` alongside `Datasets/llamaprompt1000.jsonl`.
+
+### `archive_flan_t5/`
+- **Status:** Historical Model & Script Archive (Phase V2/V3 - Flan-T5)
+- **Description:** Prior Flan-T5 training runs (`optimizer_v3_flan_adafactor`), training scripts (`train_v3_flan.py`, `train_v2_flan_adafactor.py`, `train_v2_flan_adamw.py`), and execution logs (`train_v3_flan.txt`, `adafactor_v2_log.txt`, `adamw_v2_log.txt`) archived to keep workspace root clean.
+- **Dataset Preservation:** The 66,468-sample dataset `Datasets/agentlans_optimized_pairs.jsonl` remains preserved in `Datasets/`.
 
 ---
 
@@ -174,4 +233,30 @@ This section catalogs the data generation models used to synthesize target train
   - `raw_prompt`: The original unoptimized user prompt.
   - `optimized_prompt`: The rewritten prompt with preemptive context and anticipatory reasoning.
   - `original_quality`: Baseline prompt quality score from the source dataset.
-- **Dataset Status:** Target configured for 1,000 samples in `prepare_data_deepseek.py`; `Datasets/deepseek_prompts_1000.jsonl` initialized on disk (0 records recorded pending active LM Studio inference server execution).
+- **Dataset Status:** Target configured for 1,000 samples in `prepare_data_deepseek.py`; generation produced 999 valid anticipatory reasoning prompt pairs recorded in `Datasets/deepseek_prompts_1000.jsonl`.
+
+---
+
+## Prompt Optimization Layers: Semantic vs. Token-Oriented (TOON)
+
+The repository implements a dual-stage prompt optimization architecture to maximize response quality and token efficiency:
+
+### 1. Semantic Optimization (Natural Language Query)
+- **Engine:** Local fine-tuned Seq2Seq models (`google/flan-t5-base` in `optimizer_flan_adamw`, `t5-small` in `archive_v1_t5/optimizer_lora`).
+- **Function:** Rewrites vague, short, or ambiguous user queries into structured, anticipatory prompts that predict logical follow-up questions and specify format constraints.
+- **Constraints:** Seq2Seq models operate under strict sequence boundaries (`max_length=256`).
+
+### 2. Token & Context Optimization (TOON Engine)
+- **Engine:** `toon_utils.py` (Token-Oriented Object Notation).
+- **Function:** Compresses structured data payloads (JSON arrays, nested records, table context) into compact tabular and inline headers.
+- **Performance:** Achieves **30%–60% token reduction** over standard JSON:
+  - Uniform object arrays: `key[N]{col1,col2}:` followed by CSV rows.
+  - Primitive arrays: `key[N]: val1,val2,val3`.
+  - Nested objects: 2-space indented key-value pairs without curly braces or quotes.
+- **T5 Protection:** Isolates large data payloads from the 256-token T5 receptive field, preventing sequence truncation or data corruption while ensuring downstream LLMs (e.g. Gemini 2.5 Flash) receive dense, lossless context.
+
+### 3. Middleware Integration (`main.py`)
+- Exposes `POST /optimize` (offline/middleware testing) and `POST /chat` (Gemini dispatch).
+- Accepts freeform prompts with embedded ````json ... ```` blocks or explicit structured `data` arguments (`PromptRequest`).
+- Automatically reports token savings percentage (`token_savings_pct`) and TOON transformation stats.
+

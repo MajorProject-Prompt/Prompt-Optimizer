@@ -1,6 +1,9 @@
 # Environments
 venv/
 .venv/
+venv13/
+py12/
+node_modules/
 env/
 ENV/
 env.bak/
@@ -15,6 +18,7 @@ __pycache__/
 
 # Data and Models
 Datasets/
+archive_*/
 optimizer_*/
 *.safetensors
 *.pt
@@ -22,9 +26,23 @@ optimizer_*/
 *.jsonl
 *.csv
 
-# Logs
+# Logs & Text
 *.log
 *.txt
+!requirements.txt
+!requirements*.txt
+
+# LaTeX Intermediate Files (keep .tex, .bib, .pdf)
+*.aux
+*.bbl
+*.blg
+*.out
+*.toc
+*.synctex.gz
+
+# Presentations Unpack Scratch
+presentations/unpacked/
+presentations/unpacked_clean/
 
 # IDE
 .vscode/

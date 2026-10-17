@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+google-genai
+transformers
+torch
+peft
+datasets
+pytest
+httpx
+cuda-python 
+cuda-cccl
