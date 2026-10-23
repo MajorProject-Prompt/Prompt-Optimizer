@@ -2,7 +2,21 @@
 
 This document serves as a ledger for all fine-tuned models in the workspace to facilitate tracking, comparison, and evaluation across different training configurations and optimization approaches.
 
-## Model Summary
+## Active Production SLMs (The 4 Models)
+
+The production pipeline is standardized on **exactly 4 Small Language Models (SLMs)** for dual-stage prompt optimization:
+
+1. **Flan-T5-Base (AdamW)** (`optimizer_flan_adamw/`): Primary semantic rewriter trained on 66.5K anticipatory prompt pairs (win rate: 76.3%).
+2. **Flan-T5-Base (Adafactor)** (`optimizer_flan_adafactor/`): Memory-efficient full fine-tune on 66.5K pairs (win rate: 74.2%).
+3. **T5-Small(Adafactor)** (`optimizer_t5_adafactor/`, formerly *T5-Small (Adafactor v2)*): Ultra-low latency (~35ms) trained on 66.5K pairs.
+4. **T5-Small(AdamW)** (`optimizer_t5_adamw/`, formerly *T5-Small (AdamW Full)*): Ultra-low latency (~35ms) full model update on 66.5K pairs.
+
+> [!NOTE]
+> All initial 1,000-sample pilot models (**T5-Small LoRA PEFT**, **T5-Small AdamW v1**, and **T5-Small Adafactor v1**) have been archived in `archive_v1_t5/` to keep production inference streamlined and lightweight.
+
+---
+
+## Model Summary (Ledger of All Configurations)
 
 | Folder Name | Base Model | Number of Parameters | Algorithm Used | Dataset Used |
 | :--- | :--- | :--- | :--- | :--- |
