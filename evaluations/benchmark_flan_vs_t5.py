@@ -71,7 +71,7 @@ def run_benchmark(
     num_samples=13338,
     batch_size=64,
     test_file="Datasets/test.jsonl",
-    t5_path="./archive_v1_t5/optimizer_full_adafactor_2",
+    t5_path="./optimizer_t5_adafactor" if os.path.exists("./optimizer_t5_adafactor") else "./archive_v1_t5/optimizer_full_adafactor_2",
     flan_path="./optimizer_flan_adamw",
     output_csv="evaluations/flan_vs_t5_results.csv",
     output_md="evaluations/flan_vs_t5_report.md"
