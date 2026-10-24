@@ -408,75 +408,123 @@
     <!-- ======================================================================= -->
     <div id="tab-content-dashboard" class="tab-panel hidden flex-1 flex flex-col gap-6">
       
-      <!-- Top Metrics Summary Cards (Real-time Live Analytics) -->
+      <!-- Dashboard Header with Mode Switcher -->
+      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 glass-panel p-4 rounded-2xl border border-slate-800">
+        <div>
+          <h2 class="text-base font-bold text-white flex items-center gap-2">
+            <i data-lucide="bar-chart-3" class="w-5 h-5 text-indigo-400"></i>
+            Dual-Pathway Evaluation & Analytics Hub
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Empirical comparison of <strong class="text-white">Pathway 1: Prompt &rarr; SLM &rarr; LLM</strong> (all 4 fine-tuned SLMs) vs <strong class="text-white">Pathway 2: Prompt &rarr; LLM</strong> on <span class="font-mono text-indigo-300">Datasets/test.jsonl</span> (13,338 samples).
+          </p>
+        </div>
+        <div class="flex items-center gap-2 bg-slate-900/90 p-1 rounded-xl border border-slate-800 text-xs font-semibold">
+          <button id="btn-mode-benchmark" onclick="switchDashboardMode('benchmark')" class="px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5 bg-indigo-600 text-white shadow-sm">
+            <i data-lucide="database" class="w-3.5 h-3.5"></i>
+            <span>Test Benchmark (13,338)</span>
+          </button>
+          <button id="btn-mode-live" onclick="switchDashboardMode('live')" class="px-3.5 py-1.5 rounded-lg text-slate-400 hover:text-slate-200 transition flex items-center gap-1.5">
+            <i data-lucide="activity" class="w-3.5 h-3.5"></i>
+            <span>Live Session</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Top Metrics Summary Cards -->
       <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-        <!-- Total Queries -->
+        <!-- Total Queries / Samples -->
         <div class="glass-card rounded-2xl p-4 border border-slate-800">
-          <div class="text-xs font-medium text-slate-400">Total Evaluations</div>
-          <div id="kpi-total-evals" class="text-2xl font-bold font-mono text-white mt-1">0</div>
-          <div class="text-[10px] text-indigo-400 mt-1">Live Session Runs</div>
+          <div id="kpi-title-evals" class="text-xs font-medium text-slate-400">Total Samples</div>
+          <div id="kpi-total-evals" class="text-2xl font-bold font-mono text-white mt-1">13,338</div>
+          <div id="kpi-sub-evals" class="text-[10px] text-indigo-400 mt-1">Held-Out Test Set</div>
         </div>
 
-        <!-- Avg Token Reduction -->
+        <!-- Avg / Max Token Reduction -->
         <div class="glass-card rounded-2xl p-4 border border-slate-800">
-          <div class="text-xs font-medium text-slate-400">Avg Token Reduction</div>
-          <div id="kpi-avg-reduction" class="text-2xl font-bold font-mono text-emerald-400 mt-1">0.0%</div>
-          <div class="text-[10px] text-emerald-400/80 mt-1">Prompt Context Delta</div>
+          <div id="kpi-title-reduction" class="text-xs font-medium text-slate-400">Top Token Reduction</div>
+          <div id="kpi-avg-reduction" class="text-2xl font-bold font-mono text-emerald-400 mt-1">71.5%</div>
+          <div id="kpi-sub-reduction" class="text-[10px] text-emerald-400/80 mt-1">Flan-T5 Adafactor</div>
         </div>
 
         <!-- SLM Win Rate -->
         <div class="glass-card rounded-2xl p-4 border border-slate-800">
-          <div class="text-xs font-medium text-slate-400">SLM Win Rate</div>
-          <div id="kpi-win-rate" class="text-2xl font-bold font-mono text-purple-400 mt-1">--</div>
-          <div class="text-[10px] text-purple-400/80 mt-1">Faster / More Concise</div>
+          <div id="kpi-title-winrate" class="text-xs font-medium text-slate-400">Tournament Win Rate</div>
+          <div id="kpi-win-rate" class="text-2xl font-bold font-mono text-purple-400 mt-1">84.3%</div>
+          <div id="kpi-sub-winrate" class="text-[10px] text-purple-400/80 mt-1">11,246 Wins (Adafactor)</div>
         </div>
 
         <!-- Avg SLM Latency -->
         <div class="glass-card rounded-2xl p-4 border border-slate-800">
-          <div class="text-xs font-medium text-slate-400">Avg SLM Latency</div>
-          <div id="kpi-t5-latency" class="text-2xl font-bold font-mono text-cyan-400 mt-1">--</div>
-          <div class="text-[10px] text-cyan-400/80 mt-1">RTX 4070 GPU Overhead</div>
+          <div id="kpi-title-latency" class="text-xs font-medium text-slate-400">Fastest SLM Latency</div>
+          <div id="kpi-t5-latency" class="text-2xl font-bold font-mono text-cyan-400 mt-1">13.4 ms</div>
+          <div id="kpi-sub-latency" class="text-[10px] text-cyan-400/80 mt-1">T5-Small(Adafactor) GPU</div>
         </div>
 
-        <!-- TOON Compression -->
+        <!-- Tokens Saved / TOON -->
         <div class="glass-card rounded-2xl p-4 border border-slate-800">
-          <div class="text-xs font-medium text-slate-400">TOON Tokens Saved</div>
-          <div id="kpi-toon-savings" class="text-2xl font-bold font-mono text-amber-400 mt-1">0</div>
-          <div class="text-[10px] text-amber-400/80 mt-1">Structured Context Saved</div>
+          <div id="kpi-title-tokens" class="text-xs font-medium text-slate-400">Total Tokens Saved</div>
+          <div id="kpi-toon-savings" class="text-2xl font-bold font-mono text-amber-400 mt-1">983,970</div>
+          <div id="kpi-sub-tokens" class="text-[10px] text-amber-400/80 mt-1">Across 13,338 Queries</div>
         </div>
 
         <!-- Cost Saved -->
         <div class="glass-card rounded-2xl p-4 border border-slate-800">
-          <div class="text-xs font-medium text-slate-400">Estimated Cost Saved</div>
-          <div id="kpi-cost-saved" class="text-2xl font-bold font-mono text-white mt-1">$0.0000</div>
-          <div class="text-[10px] text-slate-400 mt-1">@ $0.15/1M Tokens</div>
+          <div id="kpi-title-cost" class="text-xs font-medium text-slate-400">Est. API Cost Saved</div>
+          <div id="kpi-cost-saved" class="text-2xl font-bold font-mono text-white mt-1">$0.1476</div>
+          <div id="kpi-sub-cost" class="text-[10px] text-slate-400 mt-1">$1,107 / 100M Tokens</div>
         </div>
       </div>
 
-      <!-- Live Interactive Charts Row 1 -->
+      <!-- Dual-Pathway 5-Way Comparison Grid -->
+      <div class="glass-panel rounded-2xl p-5 flex flex-col gap-4">
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-slate-800/80 pb-3">
+          <div>
+            <h3 class="text-sm font-bold text-slate-200 flex items-center gap-2">
+              <i data-lucide="git-compare" class="w-4 h-4 text-amber-400"></i>
+              Dual-Pathway Architecture: (1) Prompt &rarr; SLM &rarr; LLM (All 4 SLMs) vs (2) Prompt &rarr; LLM Direct
+            </h3>
+            <p class="text-xs text-slate-400">
+              Evaluated across all 13,338 held-out prompts in <span class="font-mono text-slate-300">Datasets/test.jsonl</span> on NVIDIA GeForce RTX 4070.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-mono px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
+              LLM Prefill Rate: &tau; = 2.0 ms/token
+            </span>
+          </div>
+        </div>
+
+        <!-- 5-Card Pathway Comparison Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3" id="pathways-comparison-cards">
+          <!-- Populated dynamically by app.js with baseline and 4 SLMs -->
+        </div>
+      </div>
+
+      <!-- Live / Benchmark Interactive Charts Row 1 -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <!-- Chart 1: Dual-Pathway Latency Comparison -->
         <div class="glass-panel rounded-2xl p-5 flex flex-col">
           <div class="flex items-center justify-between mb-4">
-            <h3 class="text-sm font-bold text-slate-200 flex items-center gap-2">
+            <h3 id="chart-win-rate-title" class="text-sm font-bold text-slate-200 flex items-center gap-2">
               <i data-lucide="zap" class="w-4 h-4 text-amber-400"></i>
-              Dual-Pathway Latency: Direct LLM vs SLM+LLM
+              Dual-Pathway End-to-End Latency: Direct LLM vs SLM+LLM
             </h3>
-            <span class="text-xs font-mono text-slate-400">Live Session (ms)</span>
+            <span id="chart-win-rate-badge" class="text-xs font-mono text-slate-400">13,338 Samples (ms)</span>
           </div>
           <div class="h-64 relative flex items-center justify-center">
             <canvas id="chart-win-rate"></canvas>
           </div>
         </div>
 
-        <!-- Chart 2: Prompt Token Reduction (%) per Run -->
+        <!-- Chart 2: Prompt Token Reduction (%) per Run / Model -->
         <div class="glass-panel rounded-2xl p-5 flex flex-col">
           <div class="flex items-center justify-between mb-4">
-            <h3 class="text-sm font-bold text-slate-200 flex items-center gap-2">
+            <h3 id="chart-latency-title" class="text-sm font-bold text-slate-200 flex items-center gap-2">
               <i data-lucide="bar-chart-2" class="w-4 h-4 text-emerald-400"></i>
-              Prompt Token Reduction (%) per Evaluation Run
+              Prompt Token Reduction (%) Across Models
             </h3>
-            <span class="text-xs font-mono text-slate-400">Compression &Delta;</span>
+            <span id="chart-latency-badge" class="text-xs font-mono text-slate-400">Test Set %</span>
           </div>
           <div class="h-64 relative flex items-center justify-center">
             <canvas id="chart-latency"></canvas>
@@ -484,30 +532,30 @@
         </div>
       </div>
 
-      <!-- Live Interactive Charts Row 2 -->
+      <!-- Live / Benchmark Interactive Charts Row 2 -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <!-- Chart 3: Cumulative Tokens Saved -->
+        <!-- Chart 3: Cumulative Context Tokens Processed: Direct Baseline vs 4 SLMs -->
         <div class="glass-panel rounded-2xl p-5 flex flex-col">
           <div class="flex items-center justify-between mb-4">
-            <h3 class="text-sm font-bold text-slate-200 flex items-center gap-2">
+            <h3 id="chart-toon-title" class="text-sm font-bold text-slate-200 flex items-center gap-2">
               <i data-lucide="trending-up" class="w-4 h-4 text-cyan-400"></i>
-              Cumulative Tokens Saved Over Time
+              Total Context Tokens Processed: Direct Baseline vs 4 SLMs
             </h3>
-            <span class="text-xs font-mono text-slate-400">Session Total</span>
+            <span id="chart-toon-badge" class="text-xs font-mono text-slate-400">13,338 Samples</span>
           </div>
           <div class="h-64 relative flex items-center justify-center">
             <canvas id="chart-toon"></canvas>
           </div>
         </div>
 
-        <!-- Chart 4: Average SLM Latency by Model -->
+        <!-- Chart 4: Standalone SLM Inference Latency by Model -->
         <div class="glass-panel rounded-2xl p-5 flex flex-col">
           <div class="flex items-center justify-between mb-4">
-            <h3 class="text-sm font-bold text-slate-200 flex items-center gap-2">
+            <h3 id="chart-loss-title" class="text-sm font-bold text-slate-200 flex items-center gap-2">
               <i data-lucide="cpu" class="w-4 h-4 text-purple-400"></i>
-              Average SLM Inference Latency by Model
+              Standalone SLM Inference Overhead by Model
             </h3>
-            <span class="text-xs font-mono text-slate-400">RTX 4070 (ms)</span>
+            <span id="chart-loss-badge" class="text-xs font-mono text-slate-400">RTX 4070 (ms)</span>
           </div>
           <div class="h-64 relative flex items-center justify-center">
             <canvas id="chart-loss"></canvas>
@@ -515,20 +563,20 @@
         </div>
       </div>
 
-      <!-- Dual-Pathway Evaluation History Table -->
-      <div class="glass-panel rounded-2xl p-5 flex flex-col gap-4">
+      <!-- Dual-Pathway Evaluation History Table (Live Session Runs) -->
+      <div id="section-live-history" class="glass-panel rounded-2xl p-5 flex flex-col gap-4">
         <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div>
             <h3 class="text-sm font-bold text-amber-300 flex items-center gap-2">
-              <i data-lucide="git-compare" class="w-4 h-4 text-amber-400"></i>
-              Dual-Pathway Evaluation History: (1) Prompt &rarr; SLM &rarr; LLM vs (2) Prompt &rarr; LLM
+              <i data-lucide="activity" class="w-4 h-4 text-amber-400"></i>
+              Live Dual-Pathway Telemetry: (1) Prompt &rarr; SLM &rarr; LLM vs (2) Prompt &rarr; LLM
             </h3>
-            <p class="text-xs text-slate-400">Real-time side-by-side telemetry for every evaluated query comparing latency, token reduction, and turnaround times.</p>
+            <p class="text-xs text-slate-400">Real-time side-by-side telemetry for user queries evaluated in the Chat Playground.</p>
           </div>
           <div class="flex items-center space-x-2">
             <button onclick="resetAnalytics()" class="px-3 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 text-xs font-semibold flex items-center gap-1.5 transition">
               <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-              <span>Reset Analytics</span>
+              <span>Reset Live Session</span>
             </button>
             <a href="/api/metrics/export-csv" target="_blank" class="px-3 py-1.5 rounded-lg bg-emerald-600/30 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/30 text-xs font-semibold flex items-center gap-1.5 transition">
               <i data-lucide="download" class="w-3.5 h-3.5"></i>
@@ -559,7 +607,7 @@
         </div>
       </div>
 
-      <!-- Historical Benchmark Explorer Table -->
+      <!-- Empirical Benchmark Explorer Table (13,338 Samples Test Set) -->
       <div class="glass-panel rounded-2xl p-5 flex flex-col gap-4">
         <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div>
@@ -567,24 +615,33 @@
               <i data-lucide="database" class="w-4 h-4 text-indigo-400"></i>
               Empirical Benchmark Explorer (13,338 Samples Test Set)
             </h3>
-            <p class="text-xs text-slate-400">Search historical prompts, compare outputs, and test them live in the playground.</p>
+            <p class="text-xs text-slate-400">Search test set prompts, compare outputs from all 4 SLMs against direct prompt baseline, and test live in chat.</p>
           </div>
-          <div class="flex items-center space-x-2 w-full sm:w-auto">
-            <input type="text" id="benchmark-search-input" oninput="filterBenchmarkTable()" placeholder="Search prompt keywords..." class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 w-full sm:w-64">
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Model Filter Selector Tabs -->
+            <div class="flex items-center bg-slate-900 rounded-lg p-1 border border-slate-800 text-xs" id="benchmark-model-tabs">
+              <button onclick="selectBenchmarkModel('all')" class="px-2.5 py-1 rounded-md bg-indigo-600 text-white font-medium" data-model="all">All 4 SLMs</button>
+              <button onclick="selectBenchmarkModel('flan_adafactor')" class="px-2.5 py-1 rounded-md text-slate-400 hover:text-white" data-model="flan_adafactor">Flan-Adafactor</button>
+              <button onclick="selectBenchmarkModel('flan_adamw')" class="px-2.5 py-1 rounded-md text-slate-400 hover:text-white" data-model="flan_adamw">Flan-AdamW</button>
+              <button onclick="selectBenchmarkModel('t5_adafactor')" class="px-2.5 py-1 rounded-md text-slate-400 hover:text-white" data-model="t5_adafactor">T5-Adafactor</button>
+              <button onclick="selectBenchmarkModel('t5_adamw')" class="px-2.5 py-1 rounded-md text-slate-400 hover:text-white" data-model="t5_adamw">T5-AdamW</button>
+            </div>
+            <input type="text" id="benchmark-search-input" oninput="filterBenchmarkTable()" placeholder="Search prompt keywords..." class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 w-full sm:w-56">
           </div>
         </div>
 
         <!-- Table Container -->
         <div class="overflow-x-auto border border-slate-800 rounded-xl max-h-96 overflow-y-auto">
           <table class="w-full text-left text-xs text-slate-300">
-            <thead class="bg-slate-900/80 sticky top-0 border-b border-slate-800 text-slate-400 font-mono uppercase text-[10px]">
+            <thead class="bg-slate-900/80 sticky top-0 border-b border-slate-800 text-slate-400 font-mono uppercase text-[10px]" id="benchmark-table-head">
+              <!-- Dynamically rendered based on active model selection -->
               <tr>
                 <th class="p-3">#</th>
-                <th class="p-3">Raw User Prompt</th>
-                <th class="p-3">T5-Small Output</th>
-                <th class="p-3">Flan-T5 Output</th>
-                <th class="p-3 text-right">Flan Tokens</th>
-                <th class="p-3 text-right">Reduction</th>
+                <th class="p-3">Raw User Prompt (Direct Baseline)</th>
+                <th class="p-3">Flan-T5 Adafactor</th>
+                <th class="p-3">Flan-T5 AdamW</th>
+                <th class="p-3">T5-Small(Adafactor)</th>
+                <th class="p-3">T5-Small(AdamW)</th>
                 <th class="p-3 text-center">Action</th>
               </tr>
             </thead>

@@ -30,95 +30,305 @@ class EvaluationStore:
         self._load_live_history()
 
     def _load_historical_benchmarks(self):
-        """Loads and pre-indexes historical evaluation results."""
-        csv_path = os.path.join(EVAL_DIR, "flan_vs_t5_results.csv")
+        """Loads and pre-indexes historical evaluation results from the 13,338 sample benchmark."""
+        csv_path = os.path.join(EVAL_DIR, "benchmark_4_slms_results.csv")
+        if not os.path.exists(csv_path):
+            csv_path = os.path.join(EVAL_DIR, "flan_vs_t5_results.csv")
+
         if os.path.exists(csv_path):
             try:
-                # Load first 250 samples for responsive browser exploration
-                df = pd.read_csv(csv_path, nrows=250)
+                # Load first 500 samples for responsive browser exploration and fast pagination
+                df = pd.read_csv(csv_path, nrows=500)
                 samples = []
                 for _, row in df.iterrows():
+                    flan_orig = int(row.get("flan_orig_tokens", 0))
+                    t5_orig = int(row.get("t5_orig_tokens", 0))
+                    raw_tokens = flan_orig if flan_orig > 0 else t5_orig
+
+                    # 4 SLM full metrics
+                    f_adamw_out = str(row.get("flan_adamw_output", row.get("flan_output", "")))
+                    f_adamw_tok = int(row.get("flan_adamw_tokens", row.get("flan_comp_tokens", 0)))
+                    f_adamw_red = round(float(row.get("flan_adamw_red_pct", row.get("flan_reduction_pct", 0.0))), 2)
+                    f_adamw_lat = round(float(row.get("flan_adamw_latency_ms", row.get("flan_latency_ms", 55.26))), 2)
+
+                    f_adaf_out = str(row.get("flan_adafactor_output", f_adamw_out))
+                    f_adaf_tok = int(row.get("flan_adafactor_tokens", f_adamw_tok))
+                    f_adaf_red = round(float(row.get("flan_adafactor_red_pct", f_adamw_red)), 2)
+                    f_adaf_lat = round(float(row.get("flan_adafactor_latency_ms", 57.73)), 2)
+
+                    t5_adaf_out = str(row.get("t5_adafactor_output", row.get("t5_output", "")))
+                    t5_adaf_tok = int(row.get("t5_adafactor_tokens", row.get("t5_comp_tokens", 0)))
+                    t5_adaf_red = round(float(row.get("t5_adafactor_red_pct", row.get("t5_reduction_pct", 0.0))), 2)
+                    t5_adaf_lat = round(float(row.get("t5_adafactor_latency_ms", row.get("t5_latency_ms", 13.39))), 2)
+
+                    t5_adamw_out = str(row.get("t5_adamw_output", t5_adaf_out))
+                    t5_adamw_tok = int(row.get("t5_adamw_tokens", t5_adaf_tok))
+                    t5_adamw_red = round(float(row.get("t5_adamw_red_pct", t5_adaf_red)), 2)
+                    t5_adamw_lat = round(float(row.get("t5_adamw_latency_ms", 14.45)), 2)
+
                     samples.append({
-                        "index": int(row.get("index", 0)),
+                        "index": int(row.get("index", len(samples) + 1)),
                         "raw_prompt": str(row.get("raw_prompt", "")),
-                        "t5_output": str(row.get("t5_output", "")),
-                        "t5_orig_tokens": int(row.get("t5_orig_tokens", 0)),
-                        "t5_comp_tokens": int(row.get("t5_comp_tokens", 0)),
-                        "t5_reduction_pct": round(float(row.get("t5_reduction_pct", 0.0)), 2),
-                        "t5_latency_ms": round(float(row.get("t5_latency_ms", 0.0)), 2),
-                        "flan_output": str(row.get("flan_output", "")),
-                        "flan_orig_tokens": int(row.get("flan_orig_tokens", 0)),
-                        "flan_comp_tokens": int(row.get("flan_comp_tokens", 0)),
-                        "flan_reduction_pct": round(float(row.get("flan_reduction_pct", 0.0)), 2),
-                        "flan_latency_ms": round(float(row.get("flan_latency_ms", 0.0)), 2),
+                        "raw_tokens": raw_tokens,
+                        "flan_orig_tokens": flan_orig,
+                        "t5_orig_tokens": t5_orig,
+                        # 4 SLMs detail
+                        "flan_adamw": {
+                            "name": "Flan-T5-Base (AdamW)",
+                            "output": f_adamw_out,
+                            "tokens": f_adamw_tok,
+                            "reduction_pct": f_adamw_red,
+                            "latency_ms": f_adamw_lat,
+                            "time_saved_ms": round((flan_orig - f_adamw_tok) * 2.0 - f_adamw_lat, 2)
+                        },
+                        "flan_adafactor": {
+                            "name": "Flan-T5-Base (Adafactor)",
+                            "output": f_adaf_out,
+                            "tokens": f_adaf_tok,
+                            "reduction_pct": f_adaf_red,
+                            "latency_ms": f_adaf_lat,
+                            "time_saved_ms": round((flan_orig - f_adaf_tok) * 2.0 - f_adaf_lat, 2)
+                        },
+                        "t5_adafactor": {
+                            "name": "T5-Small(Adafactor)",
+                            "output": t5_adaf_out,
+                            "tokens": t5_adaf_tok,
+                            "reduction_pct": t5_adaf_red,
+                            "latency_ms": t5_adaf_lat,
+                            "time_saved_ms": round((t5_orig - t5_adaf_tok) * 2.0 - t5_adaf_lat, 2)
+                        },
+                        "t5_adamw": {
+                            "name": "T5-Small(AdamW)",
+                            "output": t5_adamw_out,
+                            "tokens": t5_adamw_tok,
+                            "reduction_pct": t5_adamw_red,
+                            "latency_ms": t5_adamw_lat,
+                            "time_saved_ms": round((t5_orig - t5_adamw_tok) * 2.0 - t5_adamw_lat, 2)
+                        },
+                        # Backwards compatibility flat fields
+                        "t5_output": t5_adaf_out,
+                        "t5_orig_tokens": t5_orig,
+                        "t5_comp_tokens": t5_adaf_tok,
+                        "t5_reduction_pct": t5_adaf_red,
+                        "t5_latency_ms": t5_adaf_lat,
+                        "flan_output": f_adaf_out if "flan_adafactor_output" in row else f_adamw_out,
+                        "flan_orig_tokens": flan_orig,
+                        "flan_comp_tokens": f_adaf_tok if "flan_adafactor_tokens" in row else f_adamw_tok,
+                        "flan_reduction_pct": f_adaf_red if "flan_adafactor_red_pct" in row else f_adamw_red,
+                        "flan_latency_ms": f_adaf_lat if "flan_adafactor_latency_ms" in row else f_adamw_lat,
                         "jaccard_similarity": round(float(row.get("jaccard_similarity", 0.0)), 3)
                     })
                 self.historical_samples = samples
-                logger.info(f"Loaded {len(samples)} historical benchmark samples from CSV.")
+                logger.info(f"Loaded {len(samples)} historical benchmark samples from {csv_path}.")
             except Exception as e:
-                logger.error(f"Error loading flan_vs_t5_results.csv: {e}")
+                logger.error(f"Error loading historical benchmarks CSV: {e}")
 
         # Static comprehensive benchmark figures verified from reports
         self.summary_stats = {
             "dataset_total_samples": 13338,
+            "benchmark_hardware": "NVIDIA GeForce RTX 4070",
+            "benchmark_duration_seconds": 1898.80,
             "models_benchmarked": [
-                {
-                    "name": "Flan-T5-Base (AdamW)",
-                    "id": "flan_adamw",
-                    "parameters": "247.6M",
-                    "param_count": 247577856,
-                    "avg_latency_ms": 123.33,
-                    "avg_reduction_pct": 53.47,
-                    "win_rate_pct": 76.3,
-                    "win_count": 10173,
-                    "total_samples": 13338,
-                    "training_loss": 0.3444,
-                    "safetensor_size_mb": 990,
-                    "vram_mb": 1150
-                },
                 {
                     "name": "Flan-T5-Base (Adafactor)",
                     "id": "flan_adafactor",
                     "parameters": "247.6M",
                     "param_count": 247577856,
-                    "avg_latency_ms": 124.50,
-                    "avg_reduction_pct": 53.10,
-                    "win_rate_pct": 74.2,
-                    "win_count": 9896,
+                    "avg_latency_ms": 57.73,
+                    "avg_reduction_pct": 71.53,
+                    "total_tokens": 391718,
+                    "tokens_saved": 983970,
+                    "win_rate_pct": 84.31,
+                    "win_count": 11246,
                     "total_samples": 13338,
                     "training_loss": 0.3580,
                     "safetensor_size_mb": 990,
-                    "vram_mb": 1150
+                    "vram_mb": 1150,
+                    "badge": "Max Compression"
+                },
+                {
+                    "name": "Flan-T5-Base (AdamW)",
+                    "id": "flan_adamw",
+                    "parameters": "247.6M",
+                    "param_count": 247577856,
+                    "avg_latency_ms": 55.26,
+                    "avg_reduction_pct": 43.34,
+                    "total_tokens": 779439,
+                    "tokens_saved": 596249,
+                    "win_rate_pct": 10.56,
+                    "win_count": 1408,
+                    "total_samples": 13338,
+                    "training_loss": 0.3444,
+                    "safetensor_size_mb": 990,
+                    "vram_mb": 1150,
+                    "badge": "Balanced Baseline"
                 },
                 {
                     "name": "T5-Small(Adafactor)",
                     "id": "t5_adafactor",
                     "parameters": "60.5M",
                     "param_count": 60506624,
-                    "avg_latency_ms": 34.94,
-                    "avg_reduction_pct": 52.47,
-                    "win_rate_pct": 23.0,
-                    "win_count": 3062,
+                    "avg_latency_ms": 13.39,
+                    "avg_reduction_pct": 37.95,
+                    "total_tokens": 791413,
+                    "tokens_saved": 484049,
+                    "win_rate_pct": 2.47,
+                    "win_count": 330,
                     "total_samples": 13338,
                     "training_loss": 0.763,
                     "safetensor_size_mb": 242,
-                    "vram_mb": 380
+                    "vram_mb": 380,
+                    "badge": "Ultra Fast (4.3x)"
                 },
                 {
                     "name": "T5-Small(AdamW)",
                     "id": "t5_adamw",
                     "parameters": "60.5M",
                     "param_count": 60506624,
-                    "avg_latency_ms": 35.80,
-                    "avg_reduction_pct": 49.82,
-                    "win_rate_pct": 21.4,
-                    "win_count": 2854,
+                    "avg_latency_ms": 14.45,
+                    "avg_reduction_pct": 37.13,
+                    "total_tokens": 801887,
+                    "tokens_saved": 473575,
+                    "win_rate_pct": 2.65,
+                    "win_count": 354,
                     "total_samples": 13338,
                     "training_loss": 1.079,
                     "safetensor_size_mb": 242,
-                    "vram_mb": 380
+                    "vram_mb": 380,
+                    "badge": "Fast Lightweight"
                 }
             ],
+            "pathway_analytics": {
+                "direct_baseline": {
+                    "id": "direct_llm",
+                    "name": "Pathway 2: Direct (Prompt -> LLM)",
+                    "short_name": "Direct LLM Baseline",
+                    "total_input_tokens": 1375688,
+                    "avg_input_tokens": 103.14,
+                    "avg_prefill_latency_ms": 206.28,
+                    "slm_latency_ms": 0.0,
+                    "total_turnaround_latency_ms": 206.28,
+                    "token_reduction_pct": 0.0,
+                    "total_cost_usd": 0.2064,
+                    "description": "Standard unoptimized prompt passed directly to downstream LLM without pre-processing."
+                },
+                "pathways": [
+                    {
+                        "id": "flan_adafactor",
+                        "slm_name": "Flan-T5-Base (Adafactor)",
+                        "pathway_label": "Prompt -> Flan-T5-Base (Adafactor) -> LLM",
+                        "parameters": "247.6M",
+                        "optimizer": "Adafactor",
+                        "slm_latency_ms": 57.73,
+                        "avg_prompt_tokens": 29.37,
+                        "total_tokens": 391718,
+                        "tokens_saved": 983970,
+                        "token_reduction_pct": 71.53,
+                        "llm_prefill_ms": 58.74,
+                        "total_latency_ms": 116.47,
+                        "direct_latency_ms": 206.28,
+                        "time_saved_ms": 89.81,
+                        "latency_reduction_pct": 43.54,
+                        "tournament_win_rate_pct": 84.31,
+                        "dual_pathway_win_rate_pct": 56.70,
+                        "cost_saved_usd": 0.1476,
+                        "cost_reduction_pct": 71.53,
+                        "badge": "Top Compression (71.5%)",
+                        "speed_vs_direct": "1.77x Faster Turnaround"
+                    },
+                    {
+                        "id": "flan_adamw",
+                        "slm_name": "Flan-T5-Base (AdamW)",
+                        "pathway_label": "Prompt -> Flan-T5-Base (AdamW) -> LLM",
+                        "parameters": "247.6M",
+                        "optimizer": "AdamW",
+                        "slm_latency_ms": 55.26,
+                        "avg_prompt_tokens": 58.44,
+                        "total_tokens": 779439,
+                        "tokens_saved": 596249,
+                        "token_reduction_pct": 43.34,
+                        "llm_prefill_ms": 116.88,
+                        "total_latency_ms": 172.14,
+                        "direct_latency_ms": 206.28,
+                        "time_saved_ms": 34.14,
+                        "latency_reduction_pct": 16.55,
+                        "tournament_win_rate_pct": 10.56,
+                        "dual_pathway_win_rate_pct": 40.20,
+                        "cost_saved_usd": 0.0894,
+                        "cost_reduction_pct": 43.34,
+                        "badge": "Balanced Semantics",
+                        "speed_vs_direct": "1.20x Faster Turnaround"
+                    },
+                    {
+                        "id": "t5_adafactor",
+                        "slm_name": "T5-Small(Adafactor)",
+                        "pathway_label": "Prompt -> T5-Small(Adafactor) -> LLM",
+                        "parameters": "60.5M",
+                        "optimizer": "Adafactor",
+                        "slm_latency_ms": 13.39,
+                        "avg_prompt_tokens": 59.34,
+                        "total_tokens": 791413,
+                        "tokens_saved": 484049,
+                        "token_reduction_pct": 37.95,
+                        "llm_prefill_ms": 118.68,
+                        "total_latency_ms": 132.07,
+                        "direct_latency_ms": 191.30,
+                        "time_saved_ms": 59.23,
+                        "latency_reduction_pct": 30.96,
+                        "tournament_win_rate_pct": 2.47,
+                        "dual_pathway_win_rate_pct": 46.60,
+                        "cost_saved_usd": 0.0726,
+                        "cost_reduction_pct": 37.95,
+                        "badge": "Fastest SLM (13.4ms)",
+                        "speed_vs_direct": "1.45x Faster Turnaround"
+                    },
+                    {
+                        "id": "t5_adamw",
+                        "slm_name": "T5-Small(AdamW)",
+                        "pathway_label": "Prompt -> T5-Small(AdamW) -> LLM",
+                        "parameters": "60.5M",
+                        "optimizer": "AdamW",
+                        "slm_latency_ms": 14.45,
+                        "avg_prompt_tokens": 60.12,
+                        "total_tokens": 801887,
+                        "tokens_saved": 473575,
+                        "token_reduction_pct": 37.13,
+                        "llm_prefill_ms": 120.24,
+                        "total_latency_ms": 134.69,
+                        "direct_latency_ms": 191.30,
+                        "time_saved_ms": 56.61,
+                        "latency_reduction_pct": 29.59,
+                        "tournament_win_rate_pct": 2.65,
+                        "dual_pathway_win_rate_pct": 45.70,
+                        "cost_saved_usd": 0.0710,
+                        "cost_reduction_pct": 37.13,
+                        "badge": "Compact AdamW",
+                        "speed_vs_direct": "1.42x Faster Turnaround"
+                    }
+                ],
+                "benchmarks_charts": {
+                    "latency_comparison": {
+                        "labels": ["Flan-Adafactor", "Flan-AdamW", "T5-Adafactor", "T5-AdamW"],
+                        "direct_latencies": [206.3, 206.3, 191.3, 191.3],
+                        "slm_latencies": [57.7, 55.3, 13.4, 14.5],
+                        "opt_llm_latencies": [58.7, 116.9, 118.7, 120.2],
+                        "total_opt_latencies": [116.5, 172.1, 132.1, 134.7],
+                        "time_saved_ms": [89.8, 34.1, 59.2, 56.6]
+                    },
+                    "token_reduction": {
+                        "labels": ["Flan-T5-Base (Adafactor)", "Flan-T5-Base (AdamW)", "T5-Small(Adafactor)", "T5-Small(AdamW)"],
+                        "reduction_pcts": [71.53, 43.34, 37.95, 37.13]
+                    },
+                    "total_tokens_processed": {
+                        "labels": ["Direct LLM (Baseline)", "Flan-Adafactor", "Flan-AdamW", "T5-Adafactor", "T5-AdamW"],
+                        "tokens": [1375688, 391718, 779439, 791413, 801887]
+                    },
+                    "slm_standalone_latency": {
+                        "labels": ["T5-Small(Adafactor)", "T5-Small(AdamW)", "Flan-T5-Base (AdamW)", "Flan-T5-Base (Adafactor)"],
+                        "latencies": [13.39, 14.45, 55.26, 57.73]
+                    }
+                }
+            },
             "models_archived": [
                 {
                     "name": "T5-Small (LoRA PEFT)",

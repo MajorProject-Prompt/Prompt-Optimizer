@@ -6,6 +6,8 @@
 // Application State
 const state = {
   activeTab: 'chat',
+  dashboardMode: 'benchmark', // 'benchmark' (13,338 test set) or 'live'
+  benchmarkActiveModel: 'all', // 'all', 'flan_adafactor', 'flan_adamw', 't5_adafactor', 't5_adamw'
   slmModels: [],
   downstreamProviders: {},
   downstreamModels: [],
@@ -46,6 +48,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     fetchBenchmarksSummary(),
     fetchHistoricalBenchmarks()
   ]);
+
+  renderPathwaysComparisonCards();
+  if (state.dashboardMode === 'benchmark') {
+    updateBenchmarkKPIs();
+  }
 });
 
 // -----------------------------------------------------------------------------
@@ -73,7 +80,14 @@ function switchTab(tabId) {
 
   // Initialize or re-render charts when dashboard opens
   if (tabId === 'dashboard') {
+    renderPathwaysComparisonCards();
+    if (state.dashboardMode === 'benchmark') {
+      updateBenchmarkKPIs();
+    } else {
+      updateLiveKPIs();
+    }
     renderDashboardCharts();
+    renderBenchmarkTable();
   }
 
   if (window.lucide) {
@@ -850,9 +864,273 @@ async function fetchBenchmarksSummary() {
     const res = await fetch('/api/benchmarks/summary');
     if (!res.ok) return;
     state.benchmarksSummary = await res.json();
+    renderPathwaysComparisonCards();
+    if (state.dashboardMode === 'benchmark') {
+      updateBenchmarkKPIs();
+      if (state.activeTab === 'dashboard') {
+        renderDashboardCharts();
+      }
+    }
   } catch (err) {
     console.error('Failed to fetch benchmarks summary:', err);
   }
+}
+
+function switchDashboardMode(mode) {
+  state.dashboardMode = mode;
+  const btnBenchmark = document.getElementById('btn-mode-benchmark');
+  const btnLive = document.getElementById('btn-mode-live');
+
+  if (mode === 'benchmark') {
+    if (btnBenchmark) {
+      btnBenchmark.className = 'px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5 bg-indigo-600 text-white shadow-sm';
+    }
+    if (btnLive) {
+      btnLive.className = 'px-3.5 py-1.5 rounded-lg text-slate-400 hover:text-slate-200 transition flex items-center gap-1.5';
+    }
+    updateBenchmarkKPIs();
+  } else {
+    if (btnLive) {
+      btnLive.className = 'px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5 bg-amber-600 text-white shadow-sm';
+    }
+    if (btnBenchmark) {
+      btnBenchmark.className = 'px-3.5 py-1.5 rounded-lg text-slate-400 hover:text-slate-200 transition flex items-center gap-1.5';
+    }
+    updateLiveKPIs();
+  }
+  renderDashboardCharts();
+}
+
+function updateBenchmarkKPIs() {
+  const summary = state.benchmarksSummary;
+
+  const elEvals = document.getElementById('kpi-total-evals');
+  if (elEvals) elEvals.innerText = (summary?.dataset_total_samples || 13338).toLocaleString();
+  const subEvals = document.getElementById('kpi-sub-evals');
+  if (subEvals) subEvals.innerText = 'Held-Out Test Set';
+  const titleEvals = document.getElementById('kpi-title-evals');
+  if (titleEvals) titleEvals.innerText = 'Total Samples';
+
+  const elRed = document.getElementById('kpi-avg-reduction');
+  if (elRed) elRed.innerText = '71.5%';
+  const subRed = document.getElementById('kpi-sub-reduction');
+  if (subRed) subRed.innerText = 'Flan-T5 Adafactor';
+  const titleRed = document.getElementById('kpi-title-reduction');
+  if (titleRed) titleRed.innerText = 'Top Token Reduction';
+
+  const elWin = document.getElementById('kpi-win-rate');
+  if (elWin) elWin.innerText = '84.3%';
+  const subWin = document.getElementById('kpi-sub-winrate');
+  if (subWin) subWin.innerText = '11,246 Wins (Adafactor)';
+  const titleWin = document.getElementById('kpi-title-winrate');
+  if (titleWin) titleWin.innerText = 'Tournament Win Rate';
+
+  const elLat = document.getElementById('kpi-t5-latency');
+  if (elLat) elLat.innerText = '13.4 ms';
+  const subLat = document.getElementById('kpi-sub-latency');
+  if (subLat) subLat.innerText = 'T5-Small(Adafactor) GPU';
+  const titleLat = document.getElementById('kpi-title-latency');
+  if (titleLat) titleLat.innerText = 'Fastest SLM Latency';
+
+  const elToon = document.getElementById('kpi-toon-savings');
+  if (elToon) elToon.innerText = '983,970';
+  const subToon = document.getElementById('kpi-sub-tokens');
+  if (subToon) subToon.innerText = 'Across 13,338 Queries';
+  const titleToon = document.getElementById('kpi-title-tokens');
+  if (titleToon) titleToon.innerText = 'Total Tokens Saved';
+
+  const elCost = document.getElementById('kpi-cost-saved');
+  if (elCost) elCost.innerText = '$0.1476';
+  const subCost = document.getElementById('kpi-sub-cost');
+  if (subCost) subCost.innerText = '$1,107 / 100M Tokens';
+  const titleCost = document.getElementById('kpi-title-cost');
+  if (titleCost) titleCost.innerText = 'Est. API Cost Saved';
+}
+
+function updateLiveKPIs() {
+  const lm = state.liveMetrics;
+  const totalRuns = lm?.total_runs || 0;
+
+  const elEvals = document.getElementById('kpi-total-evals');
+  if (elEvals) elEvals.innerText = totalRuns.toLocaleString();
+  const subEvals = document.getElementById('kpi-sub-evals');
+  if (subEvals) subEvals.innerText = 'Live Session Runs';
+  const titleEvals = document.getElementById('kpi-title-evals');
+  if (titleEvals) titleEvals.innerText = 'Total Evaluations';
+
+  const elRed = document.getElementById('kpi-avg-reduction');
+  if (elRed) elRed.innerText = `${lm?.avg_token_savings_pct || 0}%`;
+  const subRed = document.getElementById('kpi-sub-reduction');
+  if (subRed) subRed.innerText = 'Prompt Context Delta';
+  const titleRed = document.getElementById('kpi-title-reduction');
+  if (titleRed) titleRed.innerText = 'Avg Token Reduction';
+
+  const elWin = document.getElementById('kpi-win-rate');
+  if (elWin) elWin.innerText = totalRuns > 0 ? `${lm?.win_rate_pct}%` : '--';
+  const subWin = document.getElementById('kpi-sub-winrate');
+  if (subWin) subWin.innerText = 'Faster / More Concise';
+  const titleWin = document.getElementById('kpi-title-winrate');
+  if (titleWin) titleWin.innerText = 'SLM Win Rate';
+
+  const elLat = document.getElementById('kpi-t5-latency');
+  if (elLat) elLat.innerText = totalRuns > 0 ? `${lm?.avg_slm_latency_ms} ms` : '--';
+  const subLat = document.getElementById('kpi-sub-latency');
+  if (subLat) subLat.innerText = 'RTX 4070 GPU Overhead';
+  const titleLat = document.getElementById('kpi-title-latency');
+  if (titleLat) titleLat.innerText = 'Avg SLM Latency';
+
+  const elToon = document.getElementById('kpi-toon-savings');
+  if (elToon) elToon.innerText = (lm?.total_toon_tokens_saved || 0).toLocaleString();
+  const subToon = document.getElementById('kpi-sub-tokens');
+  if (subToon) subToon.innerText = 'Structured Context Saved';
+  const titleToon = document.getElementById('kpi-title-tokens');
+  if (titleToon) titleToon.innerText = 'TOON Tokens Saved';
+
+  const elCost = document.getElementById('kpi-cost-saved');
+  if (elCost) elCost.innerText = `$${(lm?.estimated_cost_saved_usd || 0).toFixed(4)}`;
+  const subCost = document.getElementById('kpi-sub-cost');
+  if (subCost) subCost.innerText = '@ $0.15/1M Tokens';
+  const titleCost = document.getElementById('kpi-title-cost');
+  if (titleCost) titleCost.innerText = 'Estimated Cost Saved';
+}
+
+function renderPathwaysComparisonCards() {
+  const container = document.getElementById('pathways-comparison-cards');
+  if (!container) return;
+
+  const pa = state.benchmarksSummary?.pathway_analytics;
+  if (!pa) return;
+
+  const baseline = pa.direct_baseline || {
+    name: 'Pathway 2: Direct (Prompt -> LLM)',
+    total_input_tokens: 1375688,
+    avg_input_tokens: 103.14,
+    avg_prefill_latency_ms: 206.28
+  };
+
+  const pathways = pa.pathways || [];
+
+  // 1. Direct LLM Baseline Card
+  let html = `
+    <div class="glass-card rounded-xl p-4 border border-rose-500/30 bg-rose-950/10 flex flex-col justify-between relative overflow-hidden">
+      <div class="absolute top-0 right-0 w-16 h-16 bg-rose-500/10 rounded-bl-full pointer-events-none"></div>
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">
+            Baseline Standard
+          </span>
+          <span class="text-[10px] font-mono text-slate-400">Direct LLM</span>
+        </div>
+        <h4 class="text-xs font-bold text-slate-100 leading-tight">Pathway 2: Direct (Prompt &rarr; LLM)</h4>
+        <p class="text-[11px] text-slate-400 mt-1 leading-normal">
+          Unoptimized raw prompt evaluated directly by downstream LLM without pre-processing overhead.
+        </p>
+
+        <div class="mt-3.5 space-y-2 border-t border-slate-800/80 pt-2.5 text-[11px]">
+          <div class="flex justify-between items-center">
+            <span class="text-slate-400">SLM Overhead:</span>
+            <span class="font-mono text-slate-500 font-semibold">0.0 ms (None)</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-slate-400">LLM Prefill Latency:</span>
+            <span class="font-mono text-rose-300 font-bold">${baseline.avg_prefill_latency_ms.toFixed(1)} ms</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-slate-400">Total Turnaround:</span>
+            <span class="font-mono text-rose-200 font-bold">${baseline.avg_prefill_latency_ms.toFixed(1)} ms</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-slate-400">Avg Prompt Tokens:</span>
+            <span class="font-mono text-slate-300">${baseline.avg_input_tokens.toFixed(1)} tok</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-slate-400">Token Reduction:</span>
+            <span class="font-mono text-slate-500 font-bold">0.0% (Baseline)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-4 pt-2 border-t border-slate-800 flex items-center justify-between">
+        <span class="text-[10px] font-mono text-slate-400">Amortization:</span>
+        <span class="text-[10px] font-bold text-slate-400 font-mono">1.0x (Standard)</span>
+      </div>
+    </div>
+  `;
+
+  // 2. The 4 SLM Pathway Cards
+  const borderColors = {
+    'flan_adafactor': 'border-emerald-500/40 bg-emerald-950/15',
+    'flan_adamw': 'border-blue-500/40 bg-blue-950/15',
+    't5_adafactor': 'border-cyan-500/40 bg-cyan-950/15',
+    't5_adamw': 'border-purple-500/40 bg-purple-950/15'
+  };
+  const badgeColors = {
+    'flan_adafactor': 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+    'flan_adamw': 'bg-blue-500/20 text-blue-300 border-blue-500/40',
+    't5_adafactor': 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40',
+    't5_adamw': 'bg-purple-500/20 text-purple-300 border-purple-500/40'
+  };
+  const highlightTexts = {
+    'flan_adafactor': 'text-emerald-400',
+    'flan_adamw': 'text-blue-400',
+    't5_adafactor': 'text-cyan-400',
+    't5_adamw': 'text-purple-400'
+  };
+
+  pathways.forEach(p => {
+    const cardBorder = borderColors[p.id] || 'border-slate-800';
+    const badgeCls = badgeColors[p.id] || 'bg-slate-800 text-slate-300';
+    const hlText = highlightTexts[p.id] || 'text-white';
+
+    html += `
+      <div class="glass-card rounded-xl p-4 border ${cardBorder} flex flex-col justify-between relative overflow-hidden">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold border ${badgeCls}">
+              ${escapeHtml(p.badge || p.optimizer)}
+            </span>
+            <span class="text-[10px] font-mono text-slate-400">${p.parameters}</span>
+          </div>
+          <h4 class="text-xs font-bold text-slate-100 leading-tight">${escapeHtml(p.slm_name)}</h4>
+          <p class="text-[11px] text-slate-400 mt-1 leading-normal">
+            <strong class="text-white">SLM &rarr; LLM</strong> pipeline with ${escapeHtml(p.optimizer)} optimization.
+          </p>
+
+          <div class="mt-3.5 space-y-2 border-t border-slate-800/80 pt-2.5 text-[11px]">
+            <div class="flex justify-between items-center">
+              <span class="text-slate-400">SLM Latency:</span>
+              <span class="font-mono text-white font-semibold">${p.slm_latency_ms.toFixed(1)} ms</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-slate-400">LLM Prefill:</span>
+              <span class="font-mono text-slate-300">${p.llm_prefill_ms.toFixed(1)} ms</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-slate-400">Total Turnaround:</span>
+              <span class="font-mono ${hlText} font-bold">${p.total_latency_ms.toFixed(1)} ms</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-slate-400">Net Time Saved:</span>
+              <span class="font-mono font-bold ${p.time_saved_ms > 0 ? 'text-emerald-400' : 'text-slate-400'}">
+                ${p.time_saved_ms > 0 ? '+' + p.time_saved_ms.toFixed(1) + ' ms' : p.time_saved_ms.toFixed(1) + ' ms'}
+              </span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-slate-400">Token Reduction:</span>
+              <span class="font-mono font-bold ${hlText}">${p.token_reduction_pct.toFixed(1)}%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-2 border-t border-slate-800 flex items-center justify-between">
+          <span class="text-[10px] font-mono text-slate-400">${p.tournament_win_rate_pct.toFixed(1)}% Win Rate</span>
+          <span class="text-[10px] font-bold ${hlText} font-mono">${escapeHtml(p.speed_vs_direct)}</span>
+        </div>
+      </div>
+    `;
+  });
+
+  container.innerHTML = html;
 }
 
 async function fetchLiveMetrics() {
@@ -861,28 +1139,9 @@ async function fetchLiveMetrics() {
     if (!res.ok) return;
     state.liveMetrics = await res.json();
 
-    // Update KPI cards with true live data
-    const lm = state.liveMetrics;
-    const totalRuns = lm.total_runs || 0;
-
-    const elTotal = document.getElementById('kpi-total-evals');
-    if (elTotal) elTotal.innerText = totalRuns.toLocaleString();
-
-    const elRed = document.getElementById('kpi-avg-reduction');
-    if (elRed) elRed.innerText = `${lm.avg_token_savings_pct || 0}%`;
-
-    const elWin = document.getElementById('kpi-win-rate');
-    if (elWin) elWin.innerText = totalRuns > 0 ? `${lm.win_rate_pct}%` : '--';
-
-    const elLat = document.getElementById('kpi-t5-latency');
-    if (elLat) elLat.innerText = totalRuns > 0 ? `${lm.avg_slm_latency_ms} ms` : '--';
-
-    const elToon = document.getElementById('kpi-toon-savings');
-    if (elToon) elToon.innerText = (lm.total_toon_tokens_saved || 0).toLocaleString();
-
-    const elCost = document.getElementById('kpi-cost-saved');
-    if (elCost) elCost.innerText = `$${(lm.estimated_cost_saved_usd || 0).toFixed(4)}`;
-
+    if (state.dashboardMode === 'live') {
+      updateLiveKPIs();
+    }
     renderDualPathwayHistoryTable();
     if (state.activeTab === 'dashboard') {
       renderDashboardCharts();
@@ -902,7 +1161,7 @@ async function resetAnalytics() {
       await fetchLiveMetrics();
       renderDashboardCharts();
       clearChatFeed();
-      alert('All analytics have been reset to 0! Ready for fresh evaluations.');
+      alert('All live analytics have been reset to 0! Ready for fresh evaluations.');
     }
   } catch (err) {
     alert('Failed to reset analytics: ' + err.message);
@@ -917,7 +1176,7 @@ function renderDualPathwayHistoryTable() {
   const runs = history.filter(h => h.compare_mode && h.comparison);
 
   if (runs.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-slate-500 italic">No dual-pathway runs recorded in this session yet. Go to Chat & Pipeline to start your fresh evaluations!</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-slate-500 italic">No dual-pathway runs recorded in this live session yet. Evaluate queries in the Chat & Pipeline tab to log live runs!</td></tr>`;
     return;
   }
 
@@ -928,8 +1187,8 @@ function renderDualPathwayHistoryTable() {
     return `
       <tr class="hover:bg-slate-800/40 transition font-mono text-[11px]">
         <td class="p-3 font-sans text-slate-200" title="${escapeHtml(r.raw_prompt)}">${escapeHtml(promptSnippet)}</td>
-        <td class="p-3 text-purple-300 font-bold">${r.slm_id}</td>
-        <td class="p-3 text-slate-400">${r.downstream_model}</td>
+        <td class="p-3 text-purple-300 font-bold">${escapeHtml(r.slm_id)}</td>
+        <td class="p-3 text-slate-400">${escapeHtml(r.downstream_model)}</td>
         <td class="p-3 text-right text-slate-400">${r.slm_latency_ms} ms</td>
         <td class="p-3 text-right text-rose-300 font-bold">${c.baseline_latency_ms || 0} ms</td>
         <td class="p-3 text-right text-emerald-300 font-bold">${c.optimized_latency_ms || 0} ms</td>
@@ -950,6 +1209,9 @@ function renderDualPathwayHistoryTable() {
 }
 
 function renderDashboardCharts() {
+  const isBenchmark = state.dashboardMode === 'benchmark';
+  const pa = state.benchmarksSummary?.pathway_analytics;
+  const bc = pa?.benchmarks_charts;
   const lm = state.liveMetrics;
   const cd = lm?.chart_data || {
     labels: [],
@@ -959,21 +1221,43 @@ function renderDashboardCharts() {
     tokens_saved_cumulative: [],
     models_tested: {}
   };
-
-  const hasRuns = (lm?.total_runs || 0) > 0;
+  const hasLiveRuns = (lm?.total_runs || 0) > 0;
 
   // Chart 1: Dual-Pathway Latency Comparison (Direct LLM vs SLM+LLM)
   const ctxWin = document.getElementById('chart-win-rate')?.getContext('2d');
+  const title1 = document.getElementById('chart-win-rate-title');
+  const badge1 = document.getElementById('chart-win-rate-badge');
+
+  if (title1) {
+    title1.innerHTML = `<i data-lucide="zap" class="w-4 h-4 text-amber-400"></i> ${isBenchmark ? 'Dual-Pathway Turnaround Latency: Direct LLM vs SLM+LLM' : 'Dual-Pathway Latency: Direct LLM vs SLM+LLM'}`;
+  }
+  if (badge1) {
+    badge1.innerText = isBenchmark ? '13,338 Samples (ms)' : 'Live Session (ms)';
+  }
+
   if (ctxWin) {
     if (state.charts.winRate) state.charts.winRate.destroy();
+
+    const chart1Labels = isBenchmark
+      ? (bc?.latency_comparison?.labels || ['Flan-Adafactor', 'Flan-AdamW', 'T5-Adafactor', 'T5-AdamW'])
+      : (hasLiveRuns ? cd.labels : ['Awaiting queries']);
+
+    const chart1Direct = isBenchmark
+      ? (bc?.latency_comparison?.direct_latencies || [206.3, 206.3, 191.3, 191.3])
+      : (hasLiveRuns ? cd.direct_latencies : [0]);
+
+    const chart1Opt = isBenchmark
+      ? (bc?.latency_comparison?.total_opt_latencies || [116.5, 172.1, 132.1, 134.7])
+      : (hasLiveRuns ? cd.opt_latencies : [0]);
+
     state.charts.winRate = new Chart(ctxWin, {
       type: 'bar',
       data: {
-        labels: hasRuns ? cd.labels : ['Awaiting queries'],
+        labels: chart1Labels,
         datasets: [
           {
-            label: 'Pathway 2: Direct (Prompt -> LLM)',
-            data: hasRuns ? cd.direct_latencies : [0],
+            label: 'Pathway 2: Direct (Prompt -> LLM Baseline)',
+            data: chart1Direct,
             backgroundColor: 'rgba(244, 63, 94, 0.75)',
             borderColor: '#f43f5e',
             borderWidth: 1,
@@ -981,7 +1265,7 @@ function renderDashboardCharts() {
           },
           {
             label: 'Pathway 1: Optimized (Prompt -> SLM -> LLM)',
-            data: hasRuns ? cd.opt_latencies : [0],
+            data: chart1Opt,
             backgroundColor: 'rgba(16, 185, 129, 0.75)',
             borderColor: '#10b981',
             borderWidth: 1,
@@ -1007,18 +1291,41 @@ function renderDashboardCharts() {
     });
   }
 
-  // Chart 2: Prompt Token Reduction (%) per Run
+  // Chart 2: Prompt Token Reduction (%) Across Models / Runs
   const ctxLat = document.getElementById('chart-latency')?.getContext('2d');
+  const title2 = document.getElementById('chart-latency-title');
+  const badge2 = document.getElementById('chart-latency-badge');
+
+  if (title2) {
+    title2.innerHTML = `<i data-lucide="bar-chart-2" class="w-4 h-4 text-emerald-400"></i> ${isBenchmark ? 'Prompt Token Reduction (%) Across 4 SLMs' : 'Prompt Token Reduction (%) per Run'}`;
+  }
+  if (badge2) {
+    badge2.innerText = isBenchmark ? '13,338 Samples' : 'Session &Delta;';
+  }
+
   if (ctxLat) {
     if (state.charts.latency) state.charts.latency.destroy();
+
+    const chart2Labels = isBenchmark
+      ? (bc?.token_reduction?.labels || ['Flan-T5-Base (Adafactor)', 'Flan-T5-Base (AdamW)', 'T5-Small(Adafactor)', 'T5-Small(AdamW)'])
+      : (hasLiveRuns ? cd.labels : ['Awaiting queries']);
+
+    const chart2Data = isBenchmark
+      ? (bc?.token_reduction?.reduction_pcts || [71.53, 43.34, 37.95, 37.13])
+      : (hasLiveRuns ? cd.reduction_pcts : [0]);
+
+    const chart2Colors = isBenchmark
+      ? ['#10b981', '#3b82f6', '#06b6d4', '#8b5cf6']
+      : (hasLiveRuns ? cd.reduction_pcts.map(v => v >= 0 ? '#10b981' : '#a855f7') : ['#334155']);
+
     state.charts.latency = new Chart(ctxLat, {
       type: 'bar',
       data: {
-        labels: hasRuns ? cd.labels : ['Awaiting queries'],
+        labels: chart2Labels,
         datasets: [{
           label: 'Token Reduction (%)',
-          data: hasRuns ? cd.reduction_pcts : [0],
-          backgroundColor: hasRuns ? cd.reduction_pcts.map(v => v >= 0 ? '#10b981' : '#a855f7') : ['#334155'],
+          data: chart2Data,
+          backgroundColor: chart2Colors,
           borderRadius: 4
         }]
       },
@@ -1029,7 +1336,7 @@ function renderDashboardCharts() {
           y: { 
             grid: { color: 'rgba(255,255,255,0.05)' }, 
             ticks: { color: '#94a3b8' },
-            title: { display: true, text: 'Compression / Expansion %', color: '#64748b', font: { size: 10 } }
+            title: { display: true, text: 'Token Compression %', color: '#64748b', font: { size: 10 } }
           },
           x: { grid: { display: false }, ticks: { color: '#94a3b8' } }
         },
@@ -1040,55 +1347,121 @@ function renderDashboardCharts() {
     });
   }
 
-  // Chart 3: Cumulative Tokens Saved Over Time
+  // Chart 3: Cumulative Context Tokens Processed: Direct Baseline vs 4 SLMs
   const ctxToon = document.getElementById('chart-toon')?.getContext('2d');
+  const title3 = document.getElementById('chart-toon-title');
+  const badge3 = document.getElementById('chart-toon-badge');
+
+  if (title3) {
+    title3.innerHTML = `<i data-lucide="trending-up" class="w-4 h-4 text-cyan-400"></i> ${isBenchmark ? 'Total Context Tokens Processed: Direct Baseline vs 4 SLMs' : 'Cumulative Tokens Saved Over Time'}`;
+  }
+  if (badge3) {
+    badge3.innerText = isBenchmark ? '13,338 Samples' : 'Session Total';
+  }
+
   if (ctxToon) {
     if (state.charts.toon) state.charts.toon.destroy();
-    state.charts.toon = new Chart(ctxToon, {
-      type: 'line',
-      data: {
-        labels: hasRuns ? cd.labels : ['Awaiting queries'],
-        datasets: [{
-          label: 'Cumulative Tokens Saved',
-          data: hasRuns ? cd.tokens_saved_cumulative : [0],
-          borderColor: '#06b6d4',
-          backgroundColor: 'rgba(6, 182, 212, 0.15)',
-          fill: true,
-          tension: 0.3
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        scales: {
-          y: { 
-            grid: { color: 'rgba(255,255,255,0.05)' }, 
-            ticks: { color: '#94a3b8' },
-            title: { display: true, text: 'Tokens Saved', color: '#64748b', font: { size: 10 } }
-          },
-          x: { grid: { display: false }, ticks: { color: '#94a3b8' } }
+
+    if (isBenchmark) {
+      const labels = bc?.total_tokens_processed?.labels || ['Direct LLM (Baseline)', 'Flan-Adafactor', 'Flan-AdamW', 'T5-Adafactor', 'T5-AdamW'];
+      const data = bc?.total_tokens_processed?.tokens || [1375688, 391718, 779439, 791413, 801887];
+      const colors = ['#f43f5e', '#10b981', '#3b82f6', '#06b6d4', '#8b5cf6'];
+
+      state.charts.toon = new Chart(ctxToon, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Total Tokens Processed',
+            data: data,
+            backgroundColor: colors,
+            borderRadius: 4
+          }]
         },
-        plugins: {
-          legend: { position: 'bottom', labels: { color: '#94a3b8', boxWidth: 12 } }
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              grid: { color: 'rgba(255,255,255,0.05)' },
+              ticks: { color: '#94a3b8' },
+              title: { display: true, text: 'Tokens Processed (13k Samples)', color: '#64748b', font: { size: 10 } }
+            },
+            x: { grid: { display: false }, ticks: { color: '#94a3b8' } }
+          },
+          plugins: {
+            legend: { display: false }
+          }
         }
-      }
-    });
+      });
+    } else {
+      state.charts.toon = new Chart(ctxToon, {
+        type: 'line',
+        data: {
+          labels: hasLiveRuns ? cd.labels : ['Awaiting queries'],
+          datasets: [{
+            label: 'Cumulative Tokens Saved',
+            data: hasLiveRuns ? cd.tokens_saved_cumulative : [0],
+            borderColor: '#06b6d4',
+            backgroundColor: 'rgba(6, 182, 212, 0.15)',
+            fill: true,
+            tension: 0.3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { 
+              grid: { color: 'rgba(255,255,255,0.05)' }, 
+              ticks: { color: '#94a3b8' },
+              title: { display: true, text: 'Tokens Saved', color: '#64748b', font: { size: 10 } }
+            },
+            x: { grid: { display: false }, ticks: { color: '#94a3b8' } }
+          },
+          plugins: {
+            legend: { position: 'bottom', labels: { color: '#94a3b8', boxWidth: 12 } }
+          }
+        }
+      });
+    }
   }
 
   // Chart 4: Average SLM Latency by Model
   const ctxLoss = document.getElementById('chart-loss')?.getContext('2d');
+  const title4 = document.getElementById('chart-loss-title');
+  const badge4 = document.getElementById('chart-loss-badge');
+
+  if (title4) {
+    title4.innerHTML = `<i data-lucide="cpu" class="w-4 h-4 text-purple-400"></i> ${isBenchmark ? 'Standalone SLM GPU Overhead Latency' : 'Average SLM Inference Latency by Model'}`;
+  }
+  if (badge4) {
+    badge4.innerText = isBenchmark ? 'RTX 4070 (ms)' : 'Live Session (ms)';
+  }
+
   if (ctxLoss) {
     if (state.charts.loss) state.charts.loss.destroy();
-    const modelLabels = Object.keys(cd.models_tested || {});
-    const modelVals = Object.values(cd.models_tested || {});
+
+    const chart4Labels = isBenchmark
+      ? (bc?.slm_standalone_latency?.labels || ['T5-Small(Adafactor)', 'T5-Small(AdamW)', 'Flan-T5-Base (AdamW)', 'Flan-T5-Base (Adafactor)'])
+      : (Object.keys(cd.models_tested || {}).length > 0 ? Object.keys(cd.models_tested) : ['No models tested yet']);
+
+    const chart4Data = isBenchmark
+      ? (bc?.slm_standalone_latency?.latencies || [13.39, 14.45, 55.26, 57.73])
+      : (Object.values(cd.models_tested || {}).length > 0 ? Object.values(cd.models_tested) : [0]);
+
+    const chart4Colors = isBenchmark
+      ? ['#06b6d4', '#8b5cf6', '#3b82f6', '#10b981']
+      : ['#8b5cf6'];
+
     state.charts.loss = new Chart(ctxLoss, {
       type: 'bar',
       data: {
-        labels: modelLabels.length > 0 ? modelLabels : ['No models tested yet'],
+        labels: chart4Labels,
         datasets: [{
           label: 'Avg SLM Latency (ms)',
-          data: modelVals.length > 0 ? modelVals : [0],
-          backgroundColor: '#8b5cf6',
+          data: chart4Data,
+          backgroundColor: chart4Colors,
           borderRadius: 6
         }]
       },
@@ -1108,6 +1481,10 @@ function renderDashboardCharts() {
         }
       }
     });
+  }
+
+  if (window.lucide) {
+    lucide.createIcons();
   }
 }
 
@@ -1129,32 +1506,166 @@ function filterBenchmarkTable() {
   fetchHistoricalBenchmarks(query);
 }
 
+function selectBenchmarkModel(modelId) {
+  state.benchmarkActiveModel = modelId;
+
+  // Update tabs UI
+  const tabs = document.querySelectorAll('#benchmark-model-tabs button');
+  tabs.forEach(btn => {
+    if (btn.getAttribute('data-model') === modelId) {
+      btn.className = 'px-2.5 py-1 rounded-md bg-indigo-600 text-white font-medium transition';
+    } else {
+      btn.className = 'px-2.5 py-1 rounded-md text-slate-400 hover:text-white transition';
+    }
+  });
+
+  renderBenchmarkTable();
+}
+
 function renderBenchmarkTable() {
   const tbody = document.getElementById('benchmark-table-body');
-  if (!tbody) return;
+  const thead = document.getElementById('benchmark-table-head');
+  if (!tbody || !thead) return;
 
-  if (state.historicalSamples.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-slate-500">No matching prompts found.</td></tr>`;
-    return;
+  const activeModel = state.benchmarkActiveModel || 'all';
+
+  if (activeModel === 'all') {
+    // 4 SLMs comparative overview table
+    thead.innerHTML = `
+      <tr>
+        <th class="p-3">#</th>
+        <th class="p-3">Raw User Prompt (Direct Baseline)</th>
+        <th class="p-3">Flan-T5 Adafactor</th>
+        <th class="p-3">Flan-T5 AdamW</th>
+        <th class="p-3">T5-Small(Adafactor)</th>
+        <th class="p-3">T5-Small(AdamW)</th>
+        <th class="p-3 text-center">Action</th>
+      </tr>
+    `;
+
+    if (state.historicalSamples.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-500">No matching benchmark prompts found.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = state.historicalSamples.map(s => {
+      const fAdaf = s.flan_adafactor || { output: s.flan_output || '', tokens: s.flan_comp_tokens || 0, reduction_pct: s.flan_reduction_pct || 0 };
+      const fAdamw = s.flan_adamw || { output: s.flan_output || '', tokens: s.flan_comp_tokens || 0, reduction_pct: s.flan_reduction_pct || 0 };
+      const tAdaf = s.t5_adafactor || { output: s.t5_output || '', tokens: s.t5_comp_tokens || 0, reduction_pct: s.t5_reduction_pct || 0 };
+      const tAdamw = s.t5_adamw || { output: s.t5_output || '', tokens: s.t5_comp_tokens || 0, reduction_pct: s.t5_reduction_pct || 0 };
+
+      return `
+        <tr class="hover:bg-slate-800/40 transition text-[11px]">
+          <td class="p-3 font-mono text-slate-500">${s.index}</td>
+          <td class="p-3 max-w-xs font-sans text-slate-200">
+            <div class="truncate" title="${escapeHtml(s.raw_prompt)}">${escapeHtml(s.raw_prompt)}</div>
+            <div class="text-[10px] text-slate-400 font-mono mt-0.5">Raw: ${s.raw_tokens || s.flan_orig_tokens} tok</div>
+          </td>
+          <td class="p-3 max-w-xs">
+            <div class="truncate text-slate-300 font-mono text-[10px]" title="${escapeHtml(fAdaf.output)}">${escapeHtml(fAdaf.output)}</div>
+            <div class="flex items-center gap-1.5 mt-0.5 font-mono text-[10px]">
+              <span class="text-white font-bold">${fAdaf.tokens} tok</span>
+              <span class="${fAdaf.reduction_pct >= 0 ? 'text-emerald-400' : 'text-purple-400'} font-bold">(${fAdaf.reduction_pct >= 0 ? '-' : '+'}${Math.abs(fAdaf.reduction_pct)}%)</span>
+            </div>
+          </td>
+          <td class="p-3 max-w-xs">
+            <div class="truncate text-slate-400 font-mono text-[10px]" title="${escapeHtml(fAdamw.output)}">${escapeHtml(fAdamw.output)}</div>
+            <div class="flex items-center gap-1.5 mt-0.5 font-mono text-[10px]">
+              <span class="text-white font-bold">${fAdamw.tokens} tok</span>
+              <span class="${fAdamw.reduction_pct >= 0 ? 'text-blue-400' : 'text-purple-400'} font-bold">(${fAdamw.reduction_pct >= 0 ? '-' : '+'}${Math.abs(fAdamw.reduction_pct)}%)</span>
+            </div>
+          </td>
+          <td class="p-3 max-w-xs">
+            <div class="truncate text-slate-400 font-mono text-[10px]" title="${escapeHtml(tAdaf.output)}">${escapeHtml(tAdaf.output)}</div>
+            <div class="flex items-center gap-1.5 mt-0.5 font-mono text-[10px]">
+              <span class="text-white font-bold">${tAdaf.tokens} tok</span>
+              <span class="${tAdaf.reduction_pct >= 0 ? 'text-cyan-400' : 'text-purple-400'} font-bold">(${tAdaf.reduction_pct >= 0 ? '-' : '+'}${Math.abs(tAdaf.reduction_pct)}%)</span>
+            </div>
+          </td>
+          <td class="p-3 max-w-xs">
+            <div class="truncate text-slate-400 font-mono text-[10px]" title="${escapeHtml(tAdamw.output)}">${escapeHtml(tAdamw.output)}</div>
+            <div class="flex items-center gap-1.5 mt-0.5 font-mono text-[10px]">
+              <span class="text-white font-bold">${tAdamw.tokens} tok</span>
+              <span class="${tAdamw.reduction_pct >= 0 ? 'text-purple-400' : 'text-purple-400'} font-bold">(${tAdamw.reduction_pct >= 0 ? '-' : '+'}${Math.abs(tAdamw.reduction_pct)}%)</span>
+            </div>
+          </td>
+          <td class="p-3 text-center">
+            <button onclick="loadHistoricalPrompt('${escapeHtml(s.raw_prompt)}')" class="px-2.5 py-1 rounded bg-indigo-600/30 hover:bg-indigo-600 text-indigo-300 hover:text-white font-medium text-[10px] transition whitespace-nowrap">
+              Test in Chat
+            </button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  } else {
+    // Single model deep-dive table
+    const modelLabels = {
+      'flan_adafactor': 'Flan-T5-Base (Adafactor)',
+      'flan_adamw': 'Flan-T5-Base (AdamW)',
+      't5_adafactor': 'T5-Small(Adafactor)',
+      't5_adamw': 'T5-Small(AdamW)'
+    };
+    const mName = modelLabels[activeModel] || activeModel;
+
+    thead.innerHTML = `
+      <tr>
+        <th class="p-3">#</th>
+        <th class="p-3">Raw User Prompt (Direct Baseline)</th>
+        <th class="p-3 text-right">Raw Tok</th>
+        <th class="p-3">${escapeHtml(mName)} Output</th>
+        <th class="p-3 text-right">SLM Tok</th>
+        <th class="p-3 text-right">Reduction</th>
+        <th class="p-3 text-right">SLM Latency</th>
+        <th class="p-3 text-right">Turnaround &Delta;&tau;</th>
+        <th class="p-3 text-center">Action</th>
+      </tr>
+    `;
+
+    if (state.historicalSamples.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-slate-500">No matching benchmark prompts found.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = state.historicalSamples.map(s => {
+      const mData = s[activeModel] || {
+        output: s.flan_output || s.t5_output || '',
+        tokens: s.flan_comp_tokens || s.t5_comp_tokens || 0,
+        reduction_pct: s.flan_reduction_pct || s.t5_reduction_pct || 0,
+        latency_ms: s.flan_latency_ms || s.t5_latency_ms || 30.0,
+        time_saved_ms: 0
+      };
+
+      const rawTok = (activeModel.startsWith('t5') ? s.t5_orig_tokens : s.flan_orig_tokens) || s.raw_tokens || 100;
+      const timeSaved = mData.time_saved_ms !== undefined ? mData.time_saved_ms : ((rawTok - mData.tokens) * 2.0 - mData.latency_ms);
+      const isSavedPositive = timeSaved > 0;
+
+      return `
+        <tr class="hover:bg-slate-800/40 transition text-[11px]">
+          <td class="p-3 font-mono text-slate-500">${s.index}</td>
+          <td class="p-3 max-w-sm font-sans text-slate-200">
+            <div class="truncate" title="${escapeHtml(s.raw_prompt)}">${escapeHtml(s.raw_prompt)}</div>
+          </td>
+          <td class="p-3 text-right font-mono text-slate-400 font-bold">${rawTok}</td>
+          <td class="p-3 max-w-md font-mono text-[10px] text-slate-300">
+            <div class="truncate" title="${escapeHtml(mData.output)}">${escapeHtml(mData.output)}</div>
+          </td>
+          <td class="p-3 text-right font-mono font-bold text-white">${mData.tokens}</td>
+          <td class="p-3 text-right font-mono font-bold ${mData.reduction_pct >= 0 ? 'text-emerald-400' : 'text-purple-400'}">
+            ${mData.reduction_pct >= 0 ? '-' : '+'}${Math.abs(mData.reduction_pct)}%
+          </td>
+          <td class="p-3 text-right font-mono text-slate-300">${mData.latency_ms} ms</td>
+          <td class="p-3 text-right font-mono font-bold ${isSavedPositive ? 'text-emerald-400' : 'text-slate-400'}">
+            ${isSavedPositive ? '+' + timeSaved.toFixed(1) + ' ms' : timeSaved.toFixed(1) + ' ms'}
+          </td>
+          <td class="p-3 text-center">
+            <button onclick="loadHistoricalPrompt('${escapeHtml(s.raw_prompt)}')" class="px-2.5 py-1 rounded bg-indigo-600/30 hover:bg-indigo-600 text-indigo-300 hover:text-white font-medium text-[10px] transition whitespace-nowrap">
+              Test in Chat
+            </button>
+          </td>
+        </tr>
+      `;
+    }).join('');
   }
-
-  tbody.innerHTML = state.historicalSamples.map(s => `
-    <tr class="hover:bg-slate-800/40 transition">
-      <td class="p-3 font-mono text-slate-500">${s.index}</td>
-      <td class="p-3 max-w-xs truncate text-slate-200" title="${escapeHtml(s.raw_prompt)}">${escapeHtml(s.raw_prompt)}</td>
-      <td class="p-3 max-w-xs truncate text-slate-400 font-mono text-[11px]" title="${escapeHtml(s.t5_output)}">${escapeHtml(s.t5_output)}</td>
-      <td class="p-3 max-w-xs truncate text-slate-300 font-mono text-[11px]" title="${escapeHtml(s.flan_output)}">${escapeHtml(s.flan_output)}</td>
-      <td class="p-3 text-right font-mono font-bold text-white">${s.flan_comp_tokens}</td>
-      <td class="p-3 text-right font-mono font-bold ${s.flan_reduction_pct >= 0 ? 'text-emerald-400' : 'text-purple-400'}">
-        ${s.flan_reduction_pct >= 0 ? '-' : '+'}${Math.abs(s.flan_reduction_pct)}%
-      </td>
-      <td class="p-3 text-center">
-        <button onclick="loadHistoricalPrompt('${escapeHtml(s.raw_prompt)}')" class="px-2.5 py-1 rounded bg-indigo-600/30 hover:bg-indigo-600 text-indigo-300 hover:text-white font-medium text-[10px] transition">
-          Test in Chat
-        </button>
-      </td>
-    </tr>
-  `).join('');
 }
 
 function loadHistoricalPrompt(promptText) {
@@ -1176,8 +1687,9 @@ function renderModelRegistry() {
   if (!container) return;
 
   const realModels = state.slmModels.filter(m => m.params > 0);
+  const archived = state.benchmarksSummary?.models_archived || [];
 
-  container.innerHTML = realModels.map(m => `
+  let html = realModels.map(m => `
     <div class="glass-card rounded-2xl p-5 border border-slate-800 space-y-3 flex flex-col justify-between">
       <div class="space-y-2">
         <div class="flex items-center justify-between">
@@ -1206,6 +1718,36 @@ function renderModelRegistry() {
       </div>
     </div>
   `).join('');
+
+  if (archived.length > 0) {
+    html += `
+      <div class="col-span-full mt-4 pt-4 border-t border-slate-800">
+        <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-1.5">
+          <i data-lucide="archive" class="w-3.5 h-3.5 text-slate-500"></i>
+          Archived Pilot Models (archive_v1_t5/)
+        </h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          ${archived.map(a => `
+            <div class="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 space-y-1.5 text-xs text-slate-400">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-slate-300">${escapeHtml(a.name)}</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-slate-400">${escapeHtml(a.status)}</span>
+              </div>
+              <div class="text-[11px] font-mono text-slate-500 flex justify-between">
+                <span>Params: ${a.parameters}</span>
+                <span>Loss: ${a.training_loss}</span>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  container.innerHTML = html;
+  if (window.lucide) {
+    lucide.createIcons();
+  }
 }
 
 // -----------------------------------------------------------------------------

@@ -143,6 +143,23 @@ def test_benchmarks_summary():
     assert "models_benchmarked" in data
     assert "toon_benchmarks" in data
     assert "training_convergence" in data
+    assert "pathway_analytics" in data
+
+
+def test_benchmarks_pathways():
+    res = client.get("/api/benchmarks/pathways")
+    assert res.status_code == 200
+    data = res.json()
+    assert "direct_baseline" in data
+    assert "pathways" in data
+    assert "benchmarks_charts" in data
+    assert data["direct_baseline"]["total_input_tokens"] > 1_000_000
+
+    pathway_ids = [p["id"] for p in data["pathways"]]
+    assert "flan_adafactor" in pathway_ids
+    assert "flan_adamw" in pathway_ids
+    assert "t5_adafactor" in pathway_ids
+    assert "t5_adamw" in pathway_ids
 
 
 def test_benchmarks_historical():
@@ -152,6 +169,15 @@ def test_benchmarks_historical():
     assert "total" in data
     assert "samples" in data
     assert len(data["samples"]) <= 10
+
+    # Verify 4 SLM outputs per sample
+    if data["samples"]:
+        sample = data["samples"][0]
+        assert "flan_adafactor" in sample
+        assert "flan_adamw" in sample
+        assert "t5_adafactor" in sample
+        assert "t5_adamw" in sample
+        assert sample["flan_adafactor"]["tokens"] > 0
 
 
 def test_live_metrics():

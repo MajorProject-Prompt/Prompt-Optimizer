@@ -439,13 +439,28 @@ def get_benchmarks_summary():
     return eval_store.summary_stats
 
 
+@app.get("/api/benchmarks/pathways")
+def get_pathways_comparison():
+    """Returns dual-pathway analytics comparing Prompt -> SLM -> LLM for all 4 SLMs against Prompt -> LLM."""
+    return eval_store.summary_stats.get("pathway_analytics", {})
+
+
 @app.get("/api/benchmarks/historical")
-def get_historical_samples(limit: int = 50, offset: int = 0, query: Optional[str] = None):
+def get_historical_samples(limit: int = 50, offset: int = 0, query: Optional[str] = None, model: Optional[str] = None):
     """Returns paginated historical benchmark results from the 13,338 sample CSV."""
     samples = eval_store.historical_samples
     if query:
         q = query.lower()
-        samples = [s for s in samples if q in s["raw_prompt"].lower() or q in s["flan_output"].lower()]
+        samples = [
+            s for s in samples
+            if q in s["raw_prompt"].lower()
+            or q in s.get("flan_adafactor", {}).get("output", "").lower()
+            or q in s.get("flan_adamw", {}).get("output", "").lower()
+            or q in s.get("t5_adafactor", {}).get("output", "").lower()
+            or q in s.get("t5_adamw", {}).get("output", "").lower()
+            or q in s.get("flan_output", "").lower()
+            or q in s.get("t5_output", "").lower()
+        ]
 
     paginated = samples[offset: offset + limit]
     return {
