@@ -1,0 +1,164 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{geometry}
+\geometry{margin=1in}
+\usepackage{natbib}
+%\usepackage{hyperref} % Disabled due to MiKTeX version mismatch
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{xcolor}
+
+\title{Compressing LLM Prompts with Fine-Tuned Small Language Models: A Short Survey and Experimental Analysis}
+\author{Shubham\\
+\textit{Independent Researcher}\\
+\texttt{shubham@example.com}
+}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+The rapid adoption of frontier Large Language Models (LLMs) has exposed significant economic and computational bottlenecks, primarily driven by per-token pricing models and the quadratic scaling of attention mechanisms. To mitigate these constraints, prompt compression has emerged as a crucial area of research, aiming to reduce the token footprint of inputs while preserving semantic intent and downstream task performance. This paper presents a concise yet comprehensive survey of prompt compression techniques from 2020 to 2025, proposing a taxonomy that categorizes methods into extractive, abstractive, learned soft prompt, and optimization-based approaches. Building upon the abstractive paradigm, we conduct a detailed case study implementing a lightweight Small Language Model (SLM) compression middleware based on T5-small. Our experimental analysis across 13,338 samples on an NVIDIA RTX 4070 compares optimization strategies, demonstrating that full fine-tuning with Adafactor achieves a 52.49\% token reduction at 19.75 ms latency, while requiring 580x less optimizer state memory than AdamW. These findings underscore the viability of locally deployed, model-agnostic SLMs as effective proxies for significantly reducing the operational costs of frontier LLMs.
+\end{abstract}
+
+\section{Introduction}
+
+The proliferation of frontier Large Language Models (LLMs), such as GPT-4, Claude 3, and Gemini, has fundamentally transformed natural language processing capabilities. However, this advancement is accompanied by severe economic and computational bottlenecks. Commercial LLM APIs typically enforce per-token pricing for both input and output, creating a direct linear correlation between prompt verbosity and operational cost. Computationally, the Transformer architecture's self-attention mechanism \citep{vaswani2017attention} scales quadratically, $O(N^2)$, with respect to the sequence length $N$. As prompt contexts expand to include dense instructional formulations, few-shot examples, and extensive retrieval-augmented generation (RAG) payloads, systems frequently encounter KV cache exhaustion. Furthermore, overly extended contexts exacerbate the ``Lost in the Middle'' phenomenon, where models fail to retrieve relevant information buried within long sequences, degrading reasoning accuracy.
+
+In response, this paper investigates the thesis that a lightweight, locally-deployed Small Language Model (SLM) can serve as highly efficient compression middleware. By intercepting verbose user inputs, this middleware can restructure and condense prompts, reducing the token count by 50\% or more. It then forwards a semantically equivalent, high-density prompt to the expensive frontier model. This architecture shields the user from complex prompt engineering while dramatically reducing latency and financial costs.
+
+The contributions of this work are threefold:
+\begin{enumerate}
+    \item We provide a structured survey of prompt compression techniques developed between 2020 and 2025.
+    \item We propose a taxonomy categorizing these methods into extractive, abstractive, soft-prompt, and optimization approaches.
+    \item We present a comprehensive case study implementing a T5-based abstractive middleware system, explicitly comparing the performance and memory footprint of the Adafactor and AdamW optimizers across 13,338 benchmark samples running on consumer-grade hardware (NVIDIA RTX 4070).
+\end{enumerate}
+
+\section{Background \& Problem Formulation}
+
+The objective of prompt compression is to reduce the length of an input sequence without significantly altering the generated output from a target LLM. Formally, given a target downstream language model $\mathcal{M}$ and a raw input prompt $p$ consisting of $N$ tokens, the goal is to produce a compressed prompt $p'$ of $N'$ tokens, where $N' \ll N$. The compression must satisfy the condition that the downstream response $\mathcal{R}(p')$ is semantically equivalent to $\mathcal{R}(p)$, denoted as $\mathcal{R}(p') \approx \mathcal{R}(p)$.
+
+Evaluating the efficacy of a compression technique involves several key dimensions. The primary metric is the compression ratio $\rho$, defined as $\rho = 1 - (N' / N)$. Semantic preservation is quantified using overlap and semantic metrics such as ROUGE, BERTScore, or Jaccard similarity between the outputs. Additionally, latency overhead---the time required to generate $p'$---must be substantially lower than the latency saved during the frontier model's generation phase to justify the middleware. Deployment modes vary; online compression happens synchronously per request, whereas offline compression handles static system prompts or database entries.
+
+The token economics are compelling. If a frontier model charges $c$ per input token, a compression ratio of $\rho$ yields a cost savings of $\rho \cdot c \cdot N$ per request. Deployed at scale across millions of requests, this reduction transforms unit economics, easily offsetting the negligible compute cost of a localized SLM compressor.
+
+\section{Literature Survey \& Taxonomy}
+
+The landscape of prompt compression can be broadly categorized into four paradigms: extractive, abstractive, learned soft prompts, and prompt optimization. 
+
+\subsection{Extractive / Selection-Based Methods}
+Extractive methods treat prompt compression as a token or span pruning problem. Selective Context \citep{li2023selective} employs a small causal language model to compute the self-information of tokens, pruning low-information elements to achieve over 50\% compression. LLMLingua \citep{jiang2023llmlingua} introduces a budget controller and performs iterative token-level pruning based on perplexity, achieving up to 20x compression on dense contexts. Its successor, LongLLMLingua \citep{jiang2024longllmlingua}, extends this to long-context scenarios by integrating question-aware compression and document reordering to mitigate the lost-in-the-middle effect. More recently, LLMLingua-2 \citep{pan2024llmlingua2} shifted to a token classification objective (keep/drop) using a trained BERT classifier, yielding a 3-6x speedup over autoregressive perplexity scoring.
+
+\subsection{Abstractive / Generative Methods}
+Abstractive methods, like the approach proposed in this paper, leverage sequence-to-sequence models to rewrite and condense prompts. By fine-tuning models like T5 or Flan-T5, the compressor can rephrase verbose instructions into concise directives. Cmprsr \citep{zakazov2024cmprsr} explores abstractive token-level compression, while PCRL \citep{jung2024pcrl} utilizes reinforcement learning to discover optimal discrete compressions for black-box APIs. The key advantage of abstractive methods is their ability to restructure sentences and hallucinate missing connective context, whereas extractive methods are strictly limited to deletion, which often damages grammatical coherence.
+
+\subsection{Learned Soft Prompt / Embedding Methods}
+Soft prompt methods project discrete text into continuous vector spaces. GIST Tokens \citep{mu2023gist} compress lengthy instructions into a small set of virtual tokens, achieving up to 26x compression. AutoCompressor \citep{chevalier2023autocompressor} recursively compresses long documents into summary vectors. ICAE \citep{ge2024icae} utilizes a LoRA-adapted LLM as an autoencoder to compress context by 4x with minimal quality degradation. Nugget \citep{qin2023nugget} groups tokens using agglomerative clustering. A critical limitation of these approaches is that they require access to the embedding space of the target LLM; they are not model-agnostic and cannot be directly piped into closed APIs like GPT-4.
+
+\subsection{Prompt Optimization (Non-Compression)}
+Parallel to compression, prompt optimization seeks the most performant prompt formulation, which often naturally results in conciseness. APE \citep{zhou2023ape} uses evolutionary search for optimal instructions. OPRO \citep{yang2024opro} leverages LLMs themselves as optimizers to refine prompts iteratively. DSPy \citep{khattab2024dspy} provides a declarative framework for compiling LM pipelines, optimizing prompt structures programmatically. 
+
+\subsection{Taxonomy Summary}
+Table \ref{tab:taxonomy} summarizes the prevailing approaches. 
+
+\begin{table}[h]
+\centering
+\caption{Taxonomy of Prompt Compression Methods}
+\label{tab:taxonomy}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llllll@{}}
+\toprule
+\textbf{Category} & \textbf{Example Methods} & \textbf{Requires Training?} & \textbf{Model Agnostic?} & \textbf{Typical Compression} & \textbf{Latency Overhead} \\ \midrule
+Extractive & LLMLingua, Selective Context & Varies & Yes & 2x - 20x & Medium \\
+Abstractive & T5-Seq2Seq, Cmprsr & Yes & Yes & 2x - 5x & Low-Medium \\
+Soft Prompts & GIST, AutoCompressor & Yes & No & up to 26x & Low \\
+Optimization & APE, OPRO, DSPy & No (Search) & Yes & N/A & Very High (Offline) \\ \bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Discussion of Gaps}
+Despite rapid progress, significant gaps remain. The majority of deployable methods are extractive, prone to destroying syntactic structure. Soft prompt methods promise high compression but fail the model-agnostic requirement for commercial APIs. Furthermore, within abstractive SLM compression, there is a distinct lack of empirical benchmarks regarding the choice of optimizer and its impact on the memory constraints of locally deployed systems.
+
+\section{System Architecture \& Case Study}
+
+To investigate the practical feasibility of abstractive compression, we engineered a two-tier middleware proxy. The architecture consists of a FastAPI service intercepting user requests, passing them through an SLM Compressor (T5-small, 60.5M parameters), which then forwards the condensed string to a frontier LLM (Gemini-2.5-Flash). 
+
+The training pipeline relies on knowledge distillation. We utilized a dataset of 66,468 prompt pairs (raw vs. optimized) curated from the \texttt{agentlans/prompt-quality} dataset, distilled via Llama-3-Groq-8B. The seq2seq objective is structured with the task prefix ``optimize prompt: ''.
+
+A critical component of this case study is the evaluation of training efficiency on consumer hardware. We compared three approaches:
+\begin{enumerate}
+    \item \textbf{LoRA (Low-Rank Adaptation):} Updating only 294,912 parameters (0.48\% of the model).
+    \item \textbf{Full Fine-Tuning with AdamW:} Updating all 60.5M parameters using the standard AdamW optimizer.
+    \item \textbf{Full Fine-Tuning with Adafactor:} Updating all 60.5M parameters. Adafactor uses sublinear factorization of the second moment matrix $V \approx r \cdot c^T / 1^T \cdot r$. This reduces the optimizer state storage requirements from $O(R \times C)$ to $O(R + C)$, crucial for VRAM-constrained environments.
+\end{enumerate}
+Evaluation was conducted on a strictly held-out set of 13,338 samples to ensure zero training leakage.
+
+\section{Experimental Results}
+
+The experimental setup utilized an NVIDIA RTX 4070 (12GB VRAM). The primary metrics tracked were token compression ratio, inference latency (ms) on GPU, Jaccard similarity (to measure lexical overlap between the raw and compressed prompt), and overall throughput.
+
+\subsection{Training Efficiency}
+Table \ref{tab:training} highlights the memory and convergence trade-offs during training. While LoRA minimizes trainable parameters, full fine-tuning achieved better convergence. Notably, Adafactor reached the lowest final loss (0.763) while maintaining a microscopically small optimizer state of $\sim$835 KB, approximately 580x smaller than AdamW's 484 MB requirement.
+
+\begin{table}[h]
+\centering
+\caption{Training Results and Resource Utilization}
+\label{tab:training}
+\begin{tabular}{@{}llllr@{}}
+\toprule
+\textbf{Approach} & \textbf{Optimizer} & \textbf{Trainable Params} & \textbf{Final Loss} & \textbf{Optimizer State Size} \\ \midrule
+LoRA PEFT & AdamW & 294,912 (0.48\%) & 1.102 & $\sim$2.42 MB \\
+Full Fine-tune & AdamW & 60,506,624 (100\%) & 1.079 & $\sim$484 MB \\
+Full Fine-tune & Adafactor & 60,506,624 (100\%) & 0.763 & $\sim$835 KB \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Benchmark Performance}
+Table \ref{tab:benchmark} details inference performance over the 13,338 held-out samples.
+
+\begin{table}[h]
+\centering
+\caption{Full Benchmark Results (13,338 samples)}
+\label{tab:benchmark}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+\textbf{Metric} & \textbf{AdamW (Full FT)} & \textbf{Adafactor (Full FT)} \\ \midrule
+Aggregate Token Reduction & 51.53\% & \textbf{52.49\%} \\
+Mean Latency (GPU) & 23.66 ms & \textbf{19.75 ms} \\
+Throughput & 22.6 samples/sec & 22.6 samples/sec \\
+Optimizer State Size & 484 MB & \textbf{835 KB} \\
+Win Rate (Better Compression) & 47.5\% & 46.8\% \\
+Mean Jaccard Similarity & 43.75\% & 43.75\% \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Key Findings}
+Several critical insights emerged from the empirical analysis:
+\begin{enumerate}
+    \item \textbf{High Compression at Low Latency:} Both optimizers facilitated models capable of $>50\%$ token reduction with sub-25ms latency. This time cost is negligible compared to the hundreds of milliseconds saved by reducing the target LLM's workload.
+    \item \textbf{Decoding Efficiency:} The Adafactor-trained model generated more concise lexical structures, resulting in a 16\% faster mean latency during autoregressive decoding (19.75 ms vs 23.66 ms).
+    \item \textbf{Memory Footprint:} Adafactor's sublinear factorization successfully reduced the optimizer memory footprint by a factor of 580, establishing it as the superior choice for on-device SLM continuous learning.
+    \item \textbf{Dual Behavior:} Qualitative analysis revealed a dual behavior constraint: the T5 model learned to \textit{compress} excessively long prompts by aggressively pruning pleasantries and redundancies, while actively \textit{expanding} very short, ambiguous prompts by injecting necessary structural context.
+    \item \textbf{FP16 Instability:} We observed that T5's relative position biases induce numerical instability (NaN loss) when combining FP16 precision with Adafactor. Successful training necessitated FP32 or BF16 precision.
+\end{enumerate}
+
+\section{Discussion \& Limitations}
+
+The primary strength of the proposed SLM middleware is its model-agnostic nature. Because it outputs standard text, it can seamlessly interface with any frontier LLM without requiring architectural access or API modifications. The sub-20ms latency ensures that the user experience remains unimpeded.
+
+However, limitations exist. The Mean Jaccard Similarity of 43.75\% suggests significant lexical divergence. While abstractive rewriting causes this by design, lexical metrics fail to definitively prove semantic equivalence; robust validation requires BERTScore or extensive human evaluation. Secondly, the case study did not quantify the downstream accuracy impact on specific reasoning tasks (e.g., MMLU or GSM8k) after compression. Finally, the analysis is constrained to a single model architecture (T5-small) and a single distillation dataset. Future work must address these gaps through comprehensive human-in-the-loop evaluations, hybrid models that blend extractive speed with abstractive fluency, and the exploration of multi-turn conversational context compression.
+
+\section{Conclusion}
+
+This paper presented a survey and taxonomy of the rapidly evolving field of prompt compression, highlighting the shift toward efficient, locally deployable architectures. Our experimental case study validated the efficacy of using a T5-small abstractive compressor as middleware. By leveraging the Adafactor optimizer, we demonstrated a 52.5\% reduction in prompt token volume with a minimal latency overhead of 19.75 ms, all while utilizing 580x less optimizer memory than standard AdamW implementations. These results substantiate the premise that SLM-based abstractive compression is a highly viable, practical alternative to offset the economic and computational burdens of modern frontier LLMs.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

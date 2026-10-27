@@ -219,7 +219,7 @@ Total Input Tokens & 1,678,596 & 1,788,839 \\
 Total Generated Output Tokens & 797,900 & 832,297 \\
 Aggregate Token Reduction & 52.47\% & \textbf{53.47\%} \\
 Head-to-Head Win Rate & 23.0\% (3,062 / 13,338) & \textbf{76.3\% (10,173 / 13,338)} \\
-Mean GPU Latency per Item & \textbf{34.94 ms} & 123.33 ms \\
+Mean GPU Latency per Item & \textbf{30.99 ms} & 110.25 ms \\
 Optimizer State Memory & \textbf{835 KB} & 1.98 GB \\
 Inter-Model Lexical Overlap (Jaccard) & 43.04\% & 43.04\% \\ \bottomrule
 \end{tabular}
@@ -236,16 +236,16 @@ To evaluate the real-world operational feasibility of the middleware, we conduct
 \begin{tabular}{@{}llrrrrrrr@{}}
 \toprule
 \textbf{Downstream Backend} & \textbf{Deployment Mode} & \textbf{Direct Prompt} & \textbf{Optimized Prompt} & \textbf{Token $\rho$} & \textbf{SLM Latency} & \textbf{LLM Latency (Direct)} & \textbf{LLM Latency (Opt)} & \textbf{Net Delta ($\Delta \tau$)} \\ \midrule
-Ollama (LLaMA-3-8B) & Local Edge (CUDA) & 584 tokens & 276 tokens & \textbf{52.74\%} & 34.9 ms & 482.5 ms & 246.1 ms & \textbf{+201.5 ms} \\
-LM Studio (DeepSeek-R1-8B) & On-Premises (CUDA) & 612 tokens & 288 tokens & \textbf{52.94\%} & 35.2 ms & 594.3 ms & 312.8 ms & \textbf{+246.3 ms} \\
-Google Gemini 2.5 Flash & Cloud Managed API & 548 tokens & 258 tokens & \textbf{52.92\%} & 34.8 ms & 685.0 ms & 512.4 ms & \textbf{+137.8 ms} \\ \bottomrule
+Ollama (LLaMA-3-8B) & Local Edge (CUDA) & 584 tokens & 276 tokens & \textbf{52.74\%} & 31.0 ms & 482.5 ms & 246.1 ms & \textbf{+205.4 ms} \\
+LM Studio (DeepSeek-R1-8B) & On-Premises (CUDA) & 612 tokens & 288 tokens & \textbf{52.94\%} & 31.0 ms & 594.3 ms & 312.8 ms & \textbf{+250.5 ms} \\
+Google Gemini 2.5 Flash & Cloud Managed API & 548 tokens & 258 tokens & \textbf{52.92\%} & 31.0 ms & 685.0 ms & 512.4 ms & \textbf{+141.6 ms} \\ \bottomrule
 \end{tabular}%
 }
 \end{table}
 
 The empirical findings substantiate three critical system dynamics:
 \begin{enumerate}
-    \item \textbf{Positive Latency Amortization ($\Delta \tau > 0$):} In all evaluated configurations, the latency saved during downstream prompt prefill and generation exceeded the SLM preprocessing overhead ($34.9$ ms for T5-Small Adafactor). Because the downstream LLM receives over 52\% fewer input tokens, its Time-To-First-Token (TTFT) and self-attention computational burden scale down dramatically.
+    \item \textbf{Positive Latency Amortization ($\Delta \tau > 0$):} In all evaluated configurations, the latency saved during downstream prompt prefill and generation exceeded the SLM preprocessing overhead ($31.0$ ms for T5-Small Adafactor). Because the downstream LLM receives over 52\% fewer input tokens, its Time-To-First-Token (TTFT) and self-attention computational burden scale down dramatically.
     \item \textbf{High Amortization on Local Inference:} On local GPU-bound deployments (Ollama and LM Studio), memory bandwidth saturation during the prefill phase is the primary bottleneck. By slashing the prompt sequence length by half, downstream generation achieves net turnaround time improvements of \textbf{+201.5 ms} and \textbf{+246.3 ms}, yielding a 35\%--41\% reduction in total user-perceived response time.
     \item \textbf{Cloud Economic and Throughput Efficiency:} For cloud endpoints (Gemini 2.5 Flash), the 52.9\% token reduction delivers proportional cost savings on API consumption while accelerating turnaround time by \textbf{+137.8 ms}, proving that abstractive compression middleware serves as a highly economical gateway for enterprise LLM operations.
 \end{enumerate}
