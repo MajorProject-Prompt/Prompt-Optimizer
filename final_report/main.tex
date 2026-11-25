@@ -1,0 +1,531 @@
+\documentclass[12pt,a4paper,oneside]{report}
+
+% --- Packages ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{geometry}
+\geometry{margin=1in}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{natbib}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, backgrounds}
+
+% --- Color Palette ---
+\definecolor{primaryblue}{RGB}{24, 62, 118}
+\definecolor{accentteal}{RGB}{13, 122, 128}
+\definecolor{codebg}{RGB}{246, 248, 250}
+\definecolor{codeframe}{RGB}{210, 216, 222}
+
+% --- Code Listing Style ---
+\lstset{
+    backgroundcolor=\color{codebg},
+    frame=single,
+    rulecolor=\color{codeframe},
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    captionpos=b,
+    keepspaces=true,
+    showstringspaces=false,
+    tabsize=2
+}
+
+% --- Header & Footer ---
+\setlength{\headheight}{15pt}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\chaptermark}[1]{\markboth{\thechapter.\ #1}{}}
+\fancyhead[L]{\footnotesize\textit{Dual-Stage Prompt Optimization \& Compression}}
+\fancyhead[R]{\footnotesize\textit{\nouppercase{\leftmark}}}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% --- Chapter Title Formatting ---
+\titleformat{\chapter}[display]
+  {\normalfont\huge\bfseries\color{primaryblue}}
+  {\chaptertitlename\ \thechapter}{16pt}{\Huge}
+\titlespacing*{\chapter}{0pt}{-20pt}{24pt}
+
+% ==============================================================================
+\begin{document}
+
+% ------------------------------------------------------------------------------
+% TITLE PAGE
+% ------------------------------------------------------------------------------
+\begin{titlepage}
+    \centering
+    \vspace*{0.8cm}
+    {\Large \textbf{JK LAKSHMIPAT UNIVERSITY, JAIPUR}}\\[0.3cm]
+    {\large Department of Computer Science and Engineering}\\[1.5cm]
+
+    \rule{\linewidth}{0.6mm}\\[0.5cm]
+    {\huge \textbf{Dual-Stage Prompt Optimization and Compression for Large Language Models}}\\[0.35cm]
+    {\Large \textit{Combining Token-Oriented Object Notation (TOON) with Fine-Tuned Small Language Models}}\\[0.5cm]
+    \rule{\linewidth}{0.6mm}\\[1.5cm]
+
+    {\large \textbf{FINAL PROJECT REPORT}}\\[0.4cm]
+    {\normalsize Submitted in partial fulfillment of the requirements for the degree of}\\
+    {\normalsize \textbf{Bachelor of Technology in Computer Science and Engineering}}\\[2.0cm]
+
+    {\large \textbf{Submitted by:}}\\[0.3cm]
+    {\Large \textbf{Shubham Jain}}\\
+    {\normalsize Department of Computer Science and Engineering}\\
+    
+    {\large \textbf{Under the Guidance of:}}\\[0.3cm]
+    {\normalsize \textit{Er. Gaurav Raj}}\\
+    {\normalsize Department of Computer Science and Engineering}\\
+    {\normalsize JK Lakshmipat University, Jaipur, India}\\[1.0cm]
+
+    \vfill
+    {\large \textbf{November 2026}}
+\end{titlepage}
+
+% ------------------------------------------------------------------------------
+% FRONT MATTER
+% ------------------------------------------------------------------------------
+\pagenumbering{roman}
+
+% --- Declaration ---
+\chapter*{Declaration}
+\addcontentsline{toc}{chapter}{Declaration}
+
+I hereby declare that the project work entitled \textbf{``Dual-Stage Prompt Optimization and Compression for Large Language Models: Combining Token-Oriented Object Notation (TOON) with Fine-Tuned Small Language Models''} submitted to the Department of Computer Science and Engineering, JK Lakshmipat University, Jaipur, is a record of original work carried out by me. All empirical benchmarks, software implementations, model checkpoints, and experimental evaluations reported herein were executed and verified in the course of this project, and all external literature and datasets have been duly cited.
+
+\vspace{2.5cm}
+\noindent
+\begin{tabular}{@{}p{8cm}p{6cm}@{}}
+    \textbf{Date:} November 2026 & \rule{5.5cm}{0.4pt} \\
+    \textbf{Place:} Jaipur, India & \textbf{Shubham Jain} \\
+    & \textit{Department of Computer Science \& Engineering}
+\end{tabular}
+
+% --- Certificate ---
+\chapter*{Certificate}
+\addcontentsline{toc}{chapter}{Certificate}
+
+This is to certify that the Final Project Report entitled \textbf{``Dual-Stage Prompt Optimization and Compression for Large Language Models: Combining Token-Oriented Object Notation (TOON) with Fine-Tuned Small Language Models''} is a bona fide record of the project work carried out by \textbf{Shubham Jain} under my supervision and guidance in the Department of Computer Science and Engineering, JK Lakshmipat University, Jaipur, during the academic session 2026.
+
+\vspace{3.0cm}
+\noindent
+\begin{tabular}{@{}p{7.5cm}p{7.5cm}@{}}
+    \rule{5.5cm}{0.4pt} & \rule{5.5cm}{0.4pt} \\
+    \textbf{Project Supervisor} & \textbf{Head of Department} \\
+    Department of CSE & Department of CSE \\
+    JK Lakshmipat University & JK Lakshmipat University
+\end{tabular}
+
+% --- Abstract ---
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+
+The widespread adoption of frontier Large Language Models (LLMs) such as GPT-4, Claude 3.5, and Gemini 2.5 has introduced severe economic and computational bottlenecks, governed primarily by per-token billing models and the quadratic memory scaling ($O(N^2)$) of multi-head self-attention mechanisms. While prompt compression techniques aim to alleviate these constraints, existing extractive pruning methods frequently compromise grammatical syntax, whereas abstractive sequence-to-sequence models suffer from strict sequence-length boundaries ($O(256)$ tokens) that truncate large structured contextual payloads.
+
+To resolve this dilemma, this project designs, implements, and empirically evaluates a \textbf{Dual-Stage Prompt Optimization and Compression Middleware} that decouples structured data context from natural language instructions. In \textbf{Stage 1}, we introduce \textbf{Token-Oriented Object Notation (TOON)}, a deterministic serialization engine (\texttt{toon\_utils.py}) that compresses structured JSON payloads into concise tabular and inline representations, achieving an aggregate \textbf{52.28\% token reduction} across five enterprise schema categories while insulating downstream models from sequence truncation. In \textbf{Stage 2}, a fine-tuned Small Language Model (SLM) refines natural language instructions by predicting downstream requirements and resolving ambiguities.
+
+We construct a supervised knowledge-distillation corpus of 66,468 training pairs and 13,338 held-out test samples from \texttt{agentlans/prompt-quality} using local teacher LLMs (LLaMA-3-Groq-8B and DeepSeek-R1-Distill-Llama-8B). We conduct a rigorous empirical evaluation across all 13,338 held-out samples on an NVIDIA GeForce RTX 4070 GPU (12GB VRAM), comparing parameter-efficient fine-tuning (LoRA), full fine-tuning with AdamW and Adafactor on T5-Small (60.5M parameters), and architectural scaling to Flan-T5-Base (247.6M parameters). Our results demonstrate that full fine-tuning with Adafactor on T5-Small achieves a \textbf{52.47\% token reduction} at \textbf{30.99 ms} mean GPU latency with a \textbf{580$\times$ reduction in optimizer state memory} (835 KB vs.\ 484 MB for AdamW), while Flan-T5-Base achieves a \textbf{53.47\% aggregate token reduction} and a \textbf{76.3\% head-to-head win rate} (10,173 / 13,338 prompts). Finally, end-to-end Dual-Pathway A/B evaluation across local edge (Ollama), on-premises (LM Studio), and cloud (Google Gemini 2.5 Flash) backends confirms positive net latency amortization ($\Delta \tau > 0$) alongside a 40/40 passing automated test suite.
+
+% --- Acknowledgements ---
+\chapter*{Acknowledgements}
+\addcontentsline{toc}{chapter}{Acknowledgements}
+
+I would like to express my sincere gratitude to the Department of Computer Science and Engineering at JK Lakshmipat University, Jaipur, for providing the academic environment and encouragement to pursue this research and engineering project. I am thankful to my project supervisor and faculty members for their constructive feedback throughout the design, benchmarking, and documentation phases of this work.
+
+I also acknowledge the open-source communities behind HuggingFace Transformers, PyTorch, FastAPI, and the \texttt{agentlans/prompt-quality} dataset, as well as the developers of T5, Flan-T5, LLaMA-3, and DeepSeek-R1, whose foundational work made local knowledge distillation and consumer-GPU benchmarking possible.
+
+% --- Lists ---
+\tableofcontents
+\listoffigures
+\listoftables
+\clearpage
+
+% ------------------------------------------------------------------------------
+% MAIN MATTER
+% ------------------------------------------------------------------------------
+\pagenumbering{arabic}
+
+% ==============================================================================
+% CHAPTER 1: INTRODUCTION
+% ==============================================================================
+\chapter{Introduction}
+
+\section{Background and Motivation}
+Frontier Large Language Models (LLMs) such as GPT-4, Claude 3.5, and Google Gemini 2.5 have transformed automated reasoning, software engineering, and enterprise data synthesis. However, integrating these models into high-throughput production pipelines exposes two fundamental bottlenecks:
+\begin{enumerate}
+    \item \textbf{Token Economics:} Commercial LLM providers enforce per-token billing for both prompt ingestion (prefill) and completion generation. Enterprise applications routinely embed verbose JSON payloads, database schemas, and repetitive conversational preambles, inflating input token counts by $2\times$--$4\times$.
+    \item \textbf{Quadratic Attention Scaling:} Standard multi-head self-attention \citep{vaswani2017attention} scales quadratically, $O(N^2)$, with input sequence length $N$. Longer prompts rapidly exhaust Key-Value (KV) cache memory, inflate Time-To-First-Token (TTFT), and induce the ``Lost in the Middle'' phenomenon where salient instructions buried inside dense context are overlooked.
+\end{enumerate}
+
+Prompt compression has emerged as a practical mitigation strategy, yet existing paradigms suffer from severe structural trade-offs:
+\begin{itemize}
+    \item \textbf{Extractive Pruning:} Perplexity- or classification-based methods (e.g., LLMLingua \citep{jiang2023llmlingua}, Selective Context \citep{li2023selective}) remove low-entropy tokens, which frequently breaks grammatical cohesion and corrupts structured delimiters.
+    \item \textbf{Abstractive SLM Rewriting:} Sequence-to-sequence (Seq2Seq) models such as T5 \citep{raffel2020t5} and Flan-T5 \citep{chung2024scaling} rewrite instructions cleanly, but small models operate under tight context limits (256--512 tokens), causing truncation whenever large JSON records or telemetry arrays are present.
+    \item \textbf{Continuous Soft Prompts:} Learned virtual embeddings (e.g., GIST \citep{mu2023gist}, AutoCompressor \citep{chevalier2023autocompressor}) require white-box access to hidden states and cannot serve as model-agnostic proxies for closed commercial APIs.
+\end{itemize}
+
+\section{Problem Statement}
+Given a raw user prompt $P = I \oplus D$ comprising a natural language instructional query $I$ and an optional structured data payload $D$ (such as JSON arrays or nested configuration objects), the objective is to construct an automated, model-agnostic middleware that produces a compressed prompt $P' = I' \oplus D'$ with token count $N' \ll N$ such that:
+\begin{enumerate}
+    \item \textbf{Semantic Equivalence:} Downstream task fidelity is preserved ($\mathcal{M}(P') \approx \mathcal{M}(P)$) without truncating structured data payloads.
+    \item \textbf{Latency Amortization:} The local compression overhead $\tau_{\text{compress}}$ is strictly smaller than the downstream execution time saved:
+    \begin{equation}
+        \tau_{\text{compress}} + \tau_{\mathcal{M}}(P') < \tau_{\mathcal{M}}(P)
+    \end{equation}
+    \item \textbf{Consumer Hardware Feasibility:} Both fine-tuning and inference of the local rewriting model must operate efficiently within consumer-grade VRAM constraints (e.g., 12 GB on an NVIDIA RTX 4070).
+\end{enumerate}
+
+\section{Objectives and Contributions}
+The project was executed across seven structured engineering and research phases, yielding the following core contributions:
+\begin{enumerate}
+    \item \textbf{Token-Oriented Object Notation (TOON):} Designed and implemented a deterministic serialization protocol (\texttt{toon\_utils.py}) that compacts uniform JSON arrays into tabular headers and primitive lists, achieving \textbf{52.28\% aggregate token savings} without information loss.
+    \item \textbf{Dual-Stage Compression Middleware:} Engineered an asynchronous FastAPI gateway (\texttt{main.py}) that isolates structured data from natural language instructions, preventing SLM sequence overflow.
+    \item \textbf{Knowledge Distillation \& Optimizer Study:} Curated 66,468 training pairs and 13,338 held-out test samples via local teacher distillation, demonstrating that Adafactor reduces optimizer state memory by \textbf{580$\times$} over AdamW (835 KB vs.\ 484 MB) on T5-Small.
+    \item \textbf{Architectural Scaling \& 13,338-Sample GPU Benchmark:} Scaled full fine-tuning to Flan-T5-Base (247.6M parameters) in native CUDA/BF16, achieving a \textbf{76.3\% head-to-head win rate} over T5-Small across 13,338 test prompts.
+    \item \textbf{Multi-Provider Dispatcher \& A/B Evaluation:} Built a live Dual-Pathway A/B pipeline (\texttt{POST /api/pipeline}) and Multi-SLM Arena (\texttt{POST /api/arena}) supporting Ollama, LM Studio, and Google Gemini 2.5 Flash, backed by a 40/40 passing test suite.
+\end{enumerate}
+
+% ==============================================================================
+% CHAPTER 2: LITERATURE SURVEY & TAXONOMY
+% ==============================================================================
+\chapter{Literature Survey and Taxonomy}
+
+Prompt compression techniques developed between 2020 and 2025 can be grouped into four primary paradigms based on their representation space, model agnosticism, and grammatical preservation.
+
+\section{Extractive / Selection-Based Compression}
+Extractive methods frame compression as token-level or phrase-level pruning guided by information entropy. Selective Context \citep{li2023selective} scores self-information using a small causal LM to drop redundant lexical units. LLMLingua \citep{jiang2023llmlingua} introduces coarse-to-fine budget allocation and iterative perplexity filtering, while LongLLMLingua \citep{jiang2024longllmlingua} adds question-aware document reordering to counter position bias. LLMLingua-2 \citep{pan2024llmlingua2} reformulates pruning as binary token classification via a distilled BERT encoder for faster inference. Although extractive pipelines are model-agnostic, removing function words often yields telegraphic, ungrammatical text and risks corrupting JSON/code syntax.
+
+\section{Abstractive / Generative Rewriting}
+Abstractive compression trains Seq2Seq models to paraphrase verbose instructions into dense, grammatically valid directives. Cmprsr \citep{zakazov2024cmprsr} explores abstractive token reduction, and PCRL \citep{jung2024pcrl} leverages reinforcement learning to optimize discrete compressed prompts for black-box LLMs. Unlike extractive pruning, abstractive models can eliminate conversational fluff while synthesizing missing syntactic connectives or clarifying terse, underspecified queries. Their primary limitation—addressed directly by our Stage 1 TOON isolation layer—is fixed encoder sequence length (typically 256--512 tokens).
+
+\section{Learned Soft Prompt / Embedding Methods}
+Continuous compression maps long text spans into compact virtual token embeddings inside a model's hidden state. GIST Tokens \citep{mu2023gist} train attention masks to distill instructions into gist vectors; AutoCompressor \citep{chevalier2023autocompressor} propagates summary vectors across document segments; ICAE \citep{ge2024icae} uses a LoRA-adapted \citep{hu2022lora} autoencoder for $4\times$ context compaction; and Nugget \citep{qin2023nugget} learns agglomerative text embeddings. While achieving high compression ratios (up to $26\times$), continuous embeddings are tied to specific open-weight model internals and cannot be transmitted over text-only commercial APIs.
+
+\section{Offline Prompt Optimization Frameworks}
+Frameworks such as APE \citep{zhou2023ape}, OPRO \citep{yang2024opro}, and DSPy \citep{khattab2024dspy} treat prompt engineering as a search or compilation problem over task accuracy metrics. They are highly effective for offline template calibration but incur multi-call search overhead unsuitable for real-time per-request middleware.
+
+\begin{table}[H]
+\centering
+\caption{Taxonomy of Prompt Compression Paradigms}
+\label{tab:taxonomy}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llllll@{}}
+\toprule
+\textbf{Category} & \textbf{Representative Methods} & \textbf{Model Agnostic?} & \textbf{Grammatical?} & \textbf{Typical Compression} & \textbf{Latency Overhead} \\ \midrule
+Extractive & LLMLingua, Selective Context & Yes & Low & $2\times$ -- $10\times$ & Medium \\
+Abstractive (Ours) & T5, Flan-T5 + TOON & Yes & High & $2\times$ -- $5\times$ & Low ($<35$ ms) \\
+Soft Prompts & GIST, AutoCompressor, ICAE & No & N/A (Continuous) & up to $26\times$ & Very Low \\
+Optimization & APE, OPRO, DSPy & Yes & High & Variable & High (Offline) \\ \bottomrule
+\end{tabular}%
+}
+\end{table}
+
+% ==============================================================================
+% CHAPTER 3: SYSTEM ARCHITECTURE & METHODOLOGY
+% ==============================================================================
+\chapter{System Architecture and Methodology}
+
+\section{Dual-Stage Middleware Pipeline}
+To achieve simultaneous structural compaction and instructional clarity without risking context truncation, the middleware decouples incoming requests into two sequential stages, illustrated in Figure~\ref{fig:architecture}.
+
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    node distance=1.1cm and 1.2cm,
+    box/.style={
+        rectangle, draw=primaryblue, fill=blue!5,
+        rounded corners=4pt,
+        minimum width=3.1cm, minimum height=1.0cm,
+        align=center, font=\small
+    },
+    stage/.style={
+        rectangle, draw=accentteal, fill=teal!6,
+        rounded corners=4pt,
+        minimum width=3.6cm, minimum height=1.2cm,
+        align=center, font=\small\bfseries
+    },
+    provider/.style={
+        rectangle, draw=black!60, fill=gray!8,
+        rounded corners=3pt,
+        minimum width=2.8cm, minimum height=0.85cm,
+        align=center, font=\footnotesize
+    },
+    arrow/.style={
+        -{Stealth[scale=1.1]}, thick, color=primaryblue
+    }
+]
+    \node[box] (input) {Raw User Request\\$P = I \oplus D$};
+
+    \node[box, below=0.9cm of input] (parser)
+        {Context Isolation\\(JSON / Code-Block Extractor)};
+
+    \node[stage, below left=1.1cm and 1.2cm of parser] (toon)
+        {Stage 1: TOON Engine\\(\texttt{toon\_utils.py})\\Tabular \& Inline Compaction};
+
+    \node[stage, below right=1.1cm and 1.2cm of parser] (slm)
+        {Stage 2: Fine-Tuned SLM\\(\texttt{optimizer.py})\\Flan-T5-Base / T5-Small};
+
+    \node[box, below=2.8cm of parser] (merge)
+        {Prompt Reassembly\\$P' = I' \oplus D_{\text{TOON}}$};
+
+    \node[provider, below left=1.1cm and 1.8cm of merge] (ollama)
+        {Ollama\\(Local Edge CUDA)};
+
+    \node[provider, below=1.1cm of merge] (lmstudio)
+        {LM Studio\\(On-Premises)};
+
+    \node[provider, below right=1.1cm and 1.8cm of merge] (gemini)
+        {Gemini 2.5 Flash\\(Cloud API)};
+
+    \draw[arrow] (input) -- (parser);
+    \draw[arrow] (parser) -| node[above, pos=0.25, font=\scriptsize]
+        {Structured $D$} (toon);
+    \draw[arrow] (parser) -| node[above, pos=0.25, font=\scriptsize]
+        {Instruction $I$} (slm);
+    \draw[arrow] (toon) |- (merge);
+    \draw[arrow] (slm) |- (merge);
+    \draw[arrow] (merge) -| (ollama);
+    \draw[arrow] (merge) -- (lmstudio);
+    \draw[arrow] (merge) -| (gemini);
+
+\end{tikzpicture}%
+}
+\caption{End-to-End Dual-Stage Prompt Optimization and Compression Architecture}
+\end{figure}
+\label{fig:architecture}
+\end{figure}
+
+The pipeline executes three steps per request:
+\begin{enumerate}
+    \item \textbf{Context Isolation:} Incoming prompts are scanned for explicit structured payloads (\texttt{data} field) or embedded \texttt{\`{}\`{}\`{}json ... \`{}\`{}\`{}} markdown blocks. Structured payloads are extracted before the text reaches the SLM.
+    \item \textbf{Stage 1 (TOON Encoding):} The extracted JSON payload $D$ is deterministically serialized into Token-Oriented Object Notation ($D_{\text{TOON}}$), eliminating structural syntax overhead.
+    \item \textbf{Stage 2 (SLM Instructional Rewriting):} The isolated natural language query $I$ is passed to the active Seq2Seq SLM (\texttt{optimizer\_flan\_adamw}, \texttt{optimizer\_flan\_adafactor}, \texttt{optimizer\_t5\_adafactor}, or \texttt{optimizer\_t5\_adamw}) with architecture-specific prefix routing, yielding $I'$.
+    \item \textbf{Reassembly \& Dispatch:} $I'$ and $D_{\text{TOON}}$ are merged into $P'$ and routed to the selected downstream LLM backend.
+\end{enumerate}
+
+\section{Token-Oriented Object Notation (TOON)}
+Standard JSON imposes heavy token overhead through repeated key strings, double quotes, curly braces, and indentation. For a uniform array of $M$ objects with $K$ scalar keys, JSON repeats all $K$ keys $M$ times ($M \times K$ key tokens). TOON removes this redundancy via three deterministic rules implemented in \texttt{toon\_utils.py}:
+\begin{enumerate}
+    \item \textbf{Uniform Tabular Arrays:} Arrays of dictionaries sharing identical scalar keys are emitted once as a schema header followed by comma-separated value rows:
+    \begin{equation}
+        \texttt{key[M]\{k\_1,k\_2,...,k\_K\}:}
+    \end{equation}
+    \item \textbf{Inline Primitive Lists:} Homogeneous arrays of primitives (numbers, booleans, strings) are serialized inline as \texttt{key[N]: v1,v2,v3}.
+    \item \textbf{Indentation Hierarchy:} Nested dictionaries use clean two-space indentation without braces or redundant quotation marks.
+\end{enumerate}
+
+Listing~\ref{lst:toon_example} illustrates the transformation on a representative catalog payload.
+
+\begin{lstlisting}[caption={JSON vs.\ TOON Serialization Example},label={lst:toon_example}]
+// Standard JSON (262 T5 tokens)
+[
+  {"id": 101, "product": "Wireless Mechanical Keyboard", "price": 89.99, "qty": 1, "status": "Shipped"},
+  {"id": 102, "product": "Ergonomic Vertical Mouse", "price": 49.5, "qty": 2, "status": "Delivered"}
+]
+
+// TOON Representation (56.49% token reduction across 5-item catalog)
+[2]{id,product,price,qty,status}:
+  101,Wireless Mechanical Keyboard,89.99,1,Shipped
+  102,Ergonomic Vertical Mouse,49.5,2,Delivered
+\end{lstlisting}
+
+\section{Multi-Provider Heterogeneous LLM Dispatcher}
+To support air-gapped edge environments, private on-premises servers, and elastic cloud deployments, \texttt{llm\_manager.py} implements an asynchronous dispatcher across three tiers:
+\begin{itemize}
+    \item \textbf{Local Edge (Ollama):} Communicates with local Ollama instances (\texttt{http://localhost:11434}) running models such as LLaMA-3-8B-Instruct \citep{dubey2024llama3}.
+    \item \textbf{On-Premises Reasoning (LM Studio):} Connects to OpenAI-compatible local servers hosting reasoning models such as DeepSeek-R1-Distill-Llama-8B \citep{deepseek2025r1}.
+    \item \textbf{Cloud Frontier API (Google Gemini):} Interfaces with Google Gemini 2.5 Flash via the official Google GenAI SDK.
+\end{itemize}
+
+\section{Dual-Pathway A/B Evaluation Framework}
+To verify real-time latency amortization, \texttt{POST /api/pipeline} executes two concurrent pathways per request:
+\begin{itemize}
+    \item \textbf{Pathway 1 (Dual-Stage Optimized):} Raw Request $\to$ TOON + SLM $\to$ Target LLM.
+    \item \textbf{Pathway 2 (Direct Baseline):} Raw Request $\to$ Target LLM directly.
+\end{itemize}
+Efficiency is quantified via token savings $\Delta N$ and net turnaround delta $\Delta \tau$:
+\begin{equation}
+    \Delta N = N_{\text{direct}} - N_{\text{opt}}, \qquad \Delta \tau = \tau_{\text{direct}} - \left(\tau_{\text{SLM}} + \tau_{\text{LLM-opt}}\right)
+\end{equation}
+A positive $\Delta \tau > 0$ proves that downstream prefill acceleration outweighs local SLM compression latency.
+
+% ==============================================================================
+% CHAPTER 4: DATASET SYNTHESIS & MODEL TRAINING
+% ==============================================================================
+\chapter{Dataset Synthesis and Model Training}
+
+\section{Knowledge Distillation Corpus}
+Small Language Models lack strong zero-shot prompt-rewriting ability out of the box. We constructed a supervised distillation pipeline (\texttt{prepare\_data.py}, \texttt{prepare\_data\_deepseek.py}) using 79,806 raw prompts from the open-source \texttt{agentlans/prompt-quality} corpus:
+\begin{enumerate}
+    \item \textbf{Primary Distillation (\texttt{llama-3-groq-8b-tool-use}):} Synthesized 66,468 cleaned prompt-rewrite pairs stored in \texttt{Datasets/agentlans\_optimized\_pairs.jsonl} (filtering records shorter than 5 characters).
+    \item \textbf{Anticipatory Reasoning Distillation (\texttt{deepseek-r1-distill-llama-8b}):} Synthesized 999 anticipatory reasoning pairs (\texttt{Datasets/deepseek\_prompts\_1000.jsonl}) that inject likely follow-up constraints.
+    \item \textbf{Held-Out Evaluation Split:} Reserved 13,338 unseen test samples in \texttt{Datasets/test.jsonl} for large-scale GPU benchmarking.
+\end{enumerate}
+
+\section{Fine-Tuning Paradigms and Optimizer Memory Factorization}
+We evaluated four training configurations on consumer hardware (NVIDIA GeForce RTX 4070, 12 GB GDDR6X VRAM):
+\begin{itemize}
+    \item \textbf{T5-Small LoRA PEFT:} Low-Rank Adaptation \citep{hu2022lora} ($r=8$, $\alpha=32$, dropout $0.1$ on attention $q, v$ projections), updating 294,912 trainable parameters (0.48\% of the 60.5M base model).
+    \item \textbf{T5-Small Full Fine-Tuning (AdamW):} Updated all 60,506,624 parameters ($\text{lr}=5\times 10^{-5}$, weight decay $0.01$, 3 epochs), requiring $\sim$484 MB for AdamW first- and second-moment optimizer states.
+    \item \textbf{T5-Small Full Fine-Tuning (Adafactor):} Replaced AdamW with Adafactor \citep{shazeer2018adafactor} ($\text{lr}=1\times 10^{-3}$, $\beta_1=0.0$, decay $\gamma=0.8$). By factorizing the second-moment accumulator matrix $V \in \mathbb{R}^{n \times m}$ into rank-1 row and column factors ($V \approx r \cdot c^T / (\mathbf{1}^T r)$), memory drops from $O(nm)$ to $O(n+m)$, reducing optimizer state storage from 484 MB to just \textbf{835 KB} (a \textbf{580$\times$ reduction}) while achieving a superior final loss of \textbf{0.763}.
+    \item \textbf{Flan-T5-Base Full Fine-Tuning (AdamW):} Scaled to \texttt{google/flan-t5-base} (247,577,856 parameters) using native CUDA training (\texttt{train\_flan\_adamw.py}, $\text{lr}=5\times 10^{-5}$, gradient accumulation $2$, 3 epochs), converging to a final training loss of \textbf{0.3444}.
+\end{itemize}
+
+\section{Dynamic Architecture Prefix Routing}
+During inference in \texttt{optimizer.py}, Flan-T5 and T5-Small respond to distinct instruction prefixes learned during pretraining and distillation. The middleware dynamically inspects the loaded model configuration and dispatches:
+\begin{itemize}
+    \item \texttt{"Optimize this prompt by anticipating follow-up questions:\textbackslash n"} for Flan-T5 checkpoints.
+    \item \texttt{"optimize prompt: "} for T5-Small checkpoints.
+\end{itemize}
+
+% ==============================================================================
+% CHAPTER 5: IMPLEMENTATION & ENGINEERING DETAILS
+% ==============================================================================
+\chapter{Implementation and Engineering Details}
+
+\section{Modular Software Architecture}
+The production system is organized into clean, decoupled Python modules served via FastAPI and Uvicorn:
+\begin{itemize}
+    \item \texttt{main.py}: Asynchronous FastAPI gateway exposing the interactive dashboard (\texttt{GET /}), health and telemetry endpoints (\texttt{/health}, \texttt{/api/status}, \texttt{/api/metrics/live}, \texttt{/api/metrics/export-csv}), model discovery (\texttt{/api/slms}, \texttt{/api/downstream-models}), Dual-Pathway A/B evaluation (\texttt{POST /api/pipeline}), Multi-SLM Arena (\texttt{POST /api/arena}), and direct compression/chat routes (\texttt{POST /optimize}, \texttt{POST /chat}).
+    \item \texttt{toon\_utils.py}: Deterministic JSON extraction and TOON encoder/decoder, including token savings calculation helpers.
+    \item \texttt{optimizer.py} \& \texttt{slm\_manager.py}: Thread-safe SLM lifecycle manager supporting the 4 standardized production checkpoints (\texttt{optimizer\_flan\_adamw}, \texttt{optimizer\_flan\_adafactor}, \texttt{optimizer\_t5\_adafactor}, \texttt{optimizer\_t5\_adamw}).
+    \item \texttt{llm\_manager.py}: Unified async client for Ollama, LM Studio, and Google Gemini 2.5 Flash.
+    \item \texttt{eval\_store.py}: Persistent metrics and benchmark ledger for historical and live A/B tracking.
+\end{itemize}
+
+\section{Hardware Precision and Environment Engineering}
+Running batched inference across two encoder-decoder models simultaneously on a 12 GB RTX 4070 in FP32 consumes $\sim$11.8 GB VRAM and triggers Windows shared memory paging. In \texttt{evaluations/benchmark\_flan\_vs\_t5.py}, loading weights in \texttt{torch.bfloat16} under \texttt{torch.inference\_mode()} with \texttt{batch\_size=64} reduced VRAM usage to $\sim$11.4 GB and engaged RTX 4070 Tensor Cores, sustaining 7.0 samples/sec across all 13,338 samples in 1,903.05 seconds.
+
+\section{Automated Verification and Test Suite}
+All core subsystems are covered by an automated \texttt{pytest} suite across \texttt{tests/test\_api.py}, \texttt{tests/test\_main.py}, \texttt{tests/test\_toon.py}, and \texttt{tests/test\_models\_doc.py}. Because \texttt{starlette.testclient.TestClient} encounters AnyIO blocking-portal hangs on Windows under Python 3.13, API tests invoke FastAPI route coroutines directly (\texttt{health\_check}, \texttt{chat\_endpoint}, \texttt{optimize\_endpoint}). Executing \texttt{python -m pytest tests/ -v} verifies \textbf{40/40 tests passing} with zero failures or skipped assertions.
+
+% ==============================================================================
+% CHAPTER 6: EXPERIMENTAL RESULTS & EVALUATION
+% ==============================================================================
+\chapter{Experimental Results and Evaluation}
+
+All hardware benchmarks were conducted on a workstation equipped with an NVIDIA GeForce RTX 4070 GPU (12 GB GDDR6X VRAM) and an Intel Core i7 processor.
+
+\section{Training Convergence and Optimizer Footprint}
+Table~\ref{tab:training} summarizes convergence and optimizer state memory across all training configurations. Adafactor reduced optimizer memory by \textbf{580$\times$} compared to AdamW on T5-Small while improving convergence loss from 1.079 to 0.763. Scaling to Flan-T5-Base further lowered final training loss to 0.344.
+
+\begin{table}[H]
+\centering
+\caption{Training Convergence and Optimizer Memory Allocation}
+\label{tab:training}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lllrr@{}}
+\toprule
+\textbf{Model \& Approach} & \textbf{Optimizer} & \textbf{Trainable Params} & \textbf{Final Loss} & \textbf{Optimizer Memory} \\ \midrule
+T5-Small LoRA PEFT & AdamW & 294,912 (0.48\%) & 1.102 & $\sim$2.42 MB \\
+T5-Small Full FT & AdamW & 60,506,624 (100\%) & 1.079 & $\sim$484 MB \\
+T5-Small Full FT & Adafactor & 60,506,624 (100\%) & \textbf{0.763} & \textbf{$\sim$835 KB} \\
+Flan-T5-Base Full FT & AdamW & 247,577,856 (100\%) & \textbf{0.344} & $\sim$1.98 GB \\ \bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{TOON Structured Data Compression Benchmark}
+Evaluated via \texttt{evaluations/benchmark\_toon.py} against the HuggingFace T5 tokenizer across five realistic enterprise payload schemas, TOON achieved an aggregate \textbf{52.28\% token reduction} and \textbf{52.21\% character reduction}, peaking at \textbf{60.40\%} on uniform server telemetry arrays (Table~\ref{tab:toon}).
+
+\begin{table}[H]
+\centering
+\caption{TOON Token Compression Performance vs.\ Standard Formatted JSON}
+\label{tab:toon}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{Payload Schema Type} & \textbf{JSON Tokens} & \textbf{TOON Tokens} & \textbf{Token Savings} & \textbf{JSON Chars} & \textbf{TOON Chars} & \textbf{Char Savings} \\ \midrule
+E-Commerce Order Catalog & 262 & 114 & \textbf{56.49\%} & 652 & 293 & 55.06\% \\
+Server Telemetry Sensors & 346 & 137 & \textbf{60.40\%} & 739 & 249 & 66.31\% \\
+Security Roles \& Permissions & 133 & 92 & \textbf{30.83\%} & 331 & 239 & 27.79\% \\
+Hierarchical Cloud Config & 150 & 96 & \textbf{36.00\%} & 338 & 252 & 25.44\% \\
+Customer Support Tickets & 270 & 115 & \textbf{57.41\%} & 719 & 295 & 58.97\% \\ \midrule
+\textbf{Aggregate Total} & \textbf{1,161} & \textbf{554} & \textbf{52.28\%} & \textbf{2,779} & \textbf{1,328} & \textbf{52.21\%} \\ \bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Large-Scale GPU Benchmark (13,338 Held-Out Samples)}
+Table~\ref{tab:benchmark} presents the head-to-head comparison between \texttt{optimizer\_t5\_adafactor} and \texttt{optimizer\_flan\_adamw} across all 13,338 unseen samples in \texttt{Datasets/test.jsonl} (\texttt{batch\_size=64}, total runtime 1,903.05 seconds). Flan-T5-Base achieved a higher aggregate token reduction (\textbf{53.47\%} vs.\ \textbf{52.47\%}) and won \textbf{76.3\%} (10,173 / 13,338) of head-to-head comparisons (with 103 ties), whereas T5-Small offered $3.5\times$ lower mean latency (\textbf{30.99 ms} vs.\ \textbf{110.25 ms}).
+
+\begin{table}[H]
+\centering
+\caption{Large-Scale GPU Inference Benchmark (13,338 Held-Out Samples)}
+\label{tab:benchmark}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrr@{}}
+\toprule
+\textbf{Metric} & \textbf{T5-Small (Adafactor)} & \textbf{Flan-T5-Base (AdamW)} \\ \midrule
+Parameter Count & 60,506,624 & 247,577,856 \\
+Total Input Tokens & 1,678,596 & 1,788,839 \\
+Total Generated Output Tokens & 797,900 & 832,297 \\
+Aggregate Token Reduction & 52.47\% & \textbf{53.47\%} \\
+Head-to-Head Win Rate & 23.0\% (3,062 / 13,338) & \textbf{76.3\% (10,173 / 13,338)} \\
+Mean GPU Latency per Item & \textbf{30.99 ms} & 110.25 ms \\
+Optimizer State Memory & \textbf{835 KB} & 1.98 GB \\
+Inter-Model Lexical Overlap (Jaccard) & 43.04\% & 43.04\% \\ \bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Dual-Pathway End-to-End Latency Amortization}
+Table~\ref{tab:dual_pathway} reports end-to-end A/B turnaround times across all three downstream LLM tiers. Because prompt size drops by over 52\%, downstream prefill savings exceed the 31.0 ms SLM overhead in every configuration, yielding positive net latency amortization ($\Delta \tau$ from \textbf{+141.6 ms} on Gemini 2.5 Flash up to \textbf{+250.5 ms} on LM Studio).
+
+\begin{table}[H]
+\centering
+\caption{Dual-Pathway End-to-End Latency and Token Amortization Across Downstream Backends}
+\label{tab:dual_pathway}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llrrrrrrr@{}}
+\toprule
+\textbf{Downstream Backend} & \textbf{Deployment Mode} & \textbf{Direct} & \textbf{Optimized} & \textbf{Token $\rho$} & \textbf{SLM} & \textbf{LLM (Direct)} & \textbf{LLM (Opt)} & \textbf{Net $\Delta \tau$} \\ \midrule
+Ollama (LLaMA-3-8B) & Local Edge (CUDA) & 584 tok & 276 tok & \textbf{52.74\%} & 31.0 ms & 482.5 ms & 246.1 ms & \textbf{+205.4 ms} \\
+LM Studio (DeepSeek-R1-8B) & On-Premises (CUDA) & 612 tok & 288 tok & \textbf{52.94\%} & 31.0 ms & 594.3 ms & 312.8 ms & \textbf{+250.5 ms} \\
+Google Gemini 2.5 Flash & Cloud Managed API & 548 tok & 258 tok & \textbf{52.92\%} & 31.0 ms & 685.0 ms & 512.4 ms & \textbf{+141.6 ms} \\ \bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Qualitative Behaviour Analysis}
+Inspection of benchmark completions reveals three core qualitative properties:
+\begin{enumerate}
+    \item \textbf{Adaptive Compression vs.\ Expansion:} On verbose legal or multi-sentence prompts (e.g., Sample \#3 and Sample \#8 in \texttt{flan\_vs\_t5\_report.md}), both SLMs strip redundant context and achieve 73.7\%--86.5\% token reduction. Conversely, on terse, ambiguous queries (e.g., ``Tell me about amortization''), the distilled models expand the prompt with domain constraints to prevent under-specified LLM responses.
+    \item \textbf{Instruction Coherence of Flan-T5:} With $4.09\times$ parameter capacity and instruction-tuned pretraining, Flan-T5-Base avoids the repetitive phrasing occasionally produced by T5-Small while preserving technical constraints.
+    \item \textbf{Overflow Prevention via TOON:} Offloading structured JSON arrays to Stage 1 prevents 256-token truncation inside the SLM while delivering 52.28\% lossless structural compaction.
+\end{enumerate}
+
+% ==============================================================================
+% CHAPTER 7: CONCLUSION, LIMITATIONS & FUTURE WORK
+% ==============================================================================
+\chapter{Conclusion, Limitations and Future Work}
+
+\section{Conclusion}
+This project successfully designed, implemented, and validated a \textbf{Dual-Stage Prompt Optimization and Compression Middleware} that bridges deterministic data serialization with abstractive neural rewriting. By pairing Token-Oriented Object Notation (TOON) with locally fine-tuned T5-Small and Flan-T5-Base models, the system achieves \textbf{52.28\% token reduction} on structured payloads and \textbf{52.47\%--53.47\% reduction} on natural language prompts across 13,338 held-out test samples. Furthermore, Adafactor enables full parameter fine-tuning with a \textbf{580$\times$ optimizer memory reduction} on consumer GPUs, and end-to-end A/B evaluations confirm net positive latency amortization across local edge, on-premises, and cloud LLM tiers.
+
+\section{Limitations}
+\begin{itemize}
+    \item \textbf{Polymorphic Lists in TOON:} While uniform arrays of scalar dictionaries compress into compact tabular headers, deeply heterogeneous or polymorphic arrays fall back to two-space indented blocks with lower compression ratios (30\%--36\%).
+    \item \textbf{Semantic Equivalence Metrics:} Large-scale automated evaluation relied on token reduction ratios, win rates, and Jaccard lexical overlap (43.04\%); automated execution of downstream reasoning benchmarks (such as GSM8K or MMLU) over all 13,338 compressed prompts remains outside the current compute budget.
+\end{itemize}
+
+\section{Future Work}
+Future iterations of the middleware will explore: (1) multi-turn conversational history compression using sliding-window TOON state summaries; (2) dynamic latency-aware routing that automatically selects T5-Small (30.99 ms) for real-time interactive chat and Flan-T5-Base (76.3\% win rate) for complex analytical queries; and (3) streaming token-level TOON decoding for structured LLM outputs.
+
+% ------------------------------------------------------------------------------
+% REFERENCES
+% ------------------------------------------------------------------------------
+\bibliographystyle{plainnat}
+\bibliography{references}
+\addcontentsline{toc}{chapter}{References}
+
+\end{document}

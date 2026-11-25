@@ -1,0 +1,12 @@
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {2.1}{\ignorespaces Taxonomy of Prompt Compression Paradigms}}{5}{}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {6.1}{\ignorespaces Training Convergence and Optimizer Memory Allocation}}{13}{}%
+\contentsline {table}{\numberline {6.2}{\ignorespaces TOON Token Compression Performance vs.\ Standard Formatted JSON}}{13}{}%
+\contentsline {table}{\numberline {6.3}{\ignorespaces Large-Scale GPU Inference Benchmark (13,338 Held-Out Samples)}}{14}{}%
+\contentsline {table}{\numberline {6.4}{\ignorespaces Dual-Pathway End-to-End Latency and Token Amortization Across Downstream Backends}}{14}{}%
+\addvspace {10\p@ }

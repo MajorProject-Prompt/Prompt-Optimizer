@@ -25,18 +25,25 @@ document.addEventListener('DOMContentLoaded', async () => {
     lucide.createIcons();
   }
 
-  // Bind textarea character counter
+  // Bind textarea input and keyboard shortcuts
   const promptInput = document.getElementById('prompt-input-text');
   if (promptInput) {
-    promptInput.addEventListener('input', () => {
-      document.getElementById('char-count-text').innerText = `${promptInput.value.length} chars`;
-    });
-    promptInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
-        handleChatSubmit(e);
-      }
-    });
+    promptInput.addEventListener('input', () => handlePromptInput(promptInput));
+    promptInput.addEventListener('keydown', (e) => handlePromptKeyDown(e));
+  }
+
+  // Global Ctrl+K / Cmd+K for New Chat
+  window.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      startNewChat();
+    }
+  });
+
+  // Downstream select change listener to update header pill
+  const downstreamSelect = document.getElementById('select-downstream-model');
+  if (downstreamSelect) {
+    downstreamSelect.addEventListener('change', updateHeaderDownstreamPill);
   }
 
   // Load initial data
@@ -207,14 +214,22 @@ function setDownstreamProvider(provider) {
     const btn = document.getElementById(`btn-provider-${p}`);
     if (btn) {
       if (p === provider) {
-        btn.className = 'py-1 px-2 text-xs rounded border border-indigo-500/40 bg-indigo-500/20 text-indigo-200 font-medium text-center transition';
+        btn.className = 'py-1 px-1.5 text-[11px] rounded border border-emerald-500/40 bg-emerald-500/20 text-emerald-200 font-medium text-center transition';
       } else {
-        btn.className = 'py-1 px-2 text-xs rounded border border-slate-700 bg-slate-900 text-slate-400 font-medium text-center hover:border-slate-600 transition';
+        btn.className = 'py-1 px-1.5 text-[11px] rounded border border-[#424242] bg-[#212121] text-[#8e8e8e] font-medium text-center hover:border-[#676767] transition';
       }
     }
   });
 
   populateDownstreamModels();
+}
+
+function updateHeaderDownstreamPill() {
+  const select = document.getElementById('select-downstream-model');
+  const pill = document.getElementById('header-downstream-pill');
+  if (pill && select) {
+    pill.innerText = select.value || state.selectedProvider;
+  }
 }
 
 function populateDownstreamModels() {
@@ -229,6 +244,7 @@ function populateDownstreamModels() {
     opt.value = 'default';
     opt.innerText = state.selectedProvider === 'none' ? 'None (Optimize Only)' : 'No models detected (Check Connection)';
     select.appendChild(opt);
+    updateHeaderDownstreamPill();
     return;
   }
 
@@ -238,6 +254,8 @@ function populateDownstreamModels() {
     opt.innerText = m.display_name;
     select.appendChild(opt);
   });
+
+  updateHeaderDownstreamPill();
 }
 
 async function fetchPresets() {
@@ -254,10 +272,11 @@ function loadSamplePreset(presetId) {
   const preset = state.presets.find(p => p.id === presetId);
   if (!preset) return;
 
+  switchTab('chat');
   const promptInput = document.getElementById('prompt-input-text');
   if (promptInput) {
     promptInput.value = preset.prompt;
-    promptInput.dispatchEvent(new Event('input'));
+    handlePromptInput(promptInput);
   }
 
   const jsonInput = document.getElementById('json-data-input');
@@ -265,11 +284,11 @@ function loadSamplePreset(presetId) {
 
   if (preset.data) {
     if (toonToggle) toonToggle.checked = true;
-    toggleToonDataEditor();
     if (jsonInput) jsonInput.value = JSON.stringify(preset.data, null, 2);
   } else {
     if (jsonInput) jsonInput.value = '';
   }
+  updateToonAttachmentState();
 }
 
 function loadArenaPreset(presetId) {
@@ -285,29 +304,196 @@ function toggleToonDataEditor() {
   if (container) {
     container.style.display = checked ? 'block' : 'none';
   }
+  updateToonAttachmentState();
 }
 
 function clearJsonData() {
   const jsonInput = document.getElementById('json-data-input');
   if (jsonInput) jsonInput.value = '';
+  updateToonAttachmentState();
 }
 
-function clearChatFeed() {
+function openToonModal() {
+  const modal = document.getElementById('toon-modal');
+  if (modal) {
+    modal.classList.remove('hidden');
+    if (window.lucide) lucide.createIcons();
+  }
+}
+
+function closeToonModal() {
+  const modal = document.getElementById('toon-modal');
+  if (modal) modal.classList.add('hidden');
+  updateToonAttachmentState();
+}
+
+function updateToonAttachmentState() {
+  const jsonRaw = document.getElementById('json-data-input')?.value.trim();
+  const pill = document.getElementById('attached-toon-pill');
+  const countEl = document.getElementById('attached-toon-count');
+  const sidebarLabel = document.getElementById('toon-sidebar-label');
+  const toonToggle = document.getElementById('toggle-use-toon');
+
+  if (jsonRaw) {
+    try {
+      const parsed = JSON.parse(jsonRaw);
+      const count = Array.isArray(parsed) ? `${parsed.length} items` : 'Object';
+      if (pill) pill.classList.remove('hidden');
+      if (countEl) countEl.innerText = count;
+      if (sidebarLabel) sidebarLabel.innerText = `Data Attached (${count})`;
+      if (toonToggle) toonToggle.checked = true;
+    } catch (e) {
+      if (pill) pill.classList.remove('hidden');
+      if (countEl) countEl.innerText = 'JSON Attached';
+      if (sidebarLabel) sidebarLabel.innerText = 'Data Attached (JSON)';
+    }
+  } else {
+    if (pill) pill.classList.add('hidden');
+    if (sidebarLabel) sidebarLabel.innerText = 'Attach Structured JSON Data';
+  }
+}
+
+function loadJsonSample(type) {
+  const jsonInput = document.getElementById('json-data-input');
+  if (!jsonInput) return;
+  if (type === 'ecommerce') {
+    jsonInput.value = JSON.stringify([
+      { id: 101, item: "Wireless Mechanical Keyboard", price: 89.99, qty: 1, status: "Shipped" },
+      { id: 102, item: "Ergonomic Vertical Mouse", price: 49.50, qty: 2, status: "Delivered" },
+      { id: 103, item: "USB-C Dual 4K Docking Station", price: 149.00, qty: 1, status: "Processing" },
+      { id: 104, item: "Braided Thunderbolt 4 Cable 2m", price: 29.95, qty: 3, status: "Shipped" },
+      { id: 105, item: "Aluminum Monitor Riser Stand", price: 39.99, qty: 1, status: "Delivered" }
+    ], null, 2);
+  } else if (type === 'telemetry') {
+    jsonInput.value = JSON.stringify([
+      { node_id: "us-east-prod-01", cpu_pct: 94.2, mem_pct: 88.5, status: "CRITICAL" },
+      { node_id: "us-east-prod-02", cpu_pct: 34.1, mem_pct: 42.0, status: "HEALTHY" },
+      { node_id: "eu-west-prod-01", cpu_pct: 41.8, mem_pct: 51.3, status: "HEALTHY" },
+      { node_id: "ap-south-prod-01", cpu_pct: 98.7, mem_pct: 91.2, status: "ALERT" }
+    ], null, 2);
+  }
+  updateToonAttachmentState();
+}
+
+function toggleSidebar() {
+  const sidebar = document.getElementById('sidebar');
+  if (!sidebar) return;
+  sidebar.classList.toggle('hidden');
+}
+
+function handlePromptInput(el) {
+  if (!el) return;
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 180) + 'px';
+  const val = el.value.trim();
+  const btn = document.getElementById('btn-send-prompt');
+  const count = document.getElementById('char-count-text');
+  if (btn) {
+    btn.disabled = val.length === 0;
+    if (val.length > 0) {
+      btn.classList.add('active');
+    } else {
+      btn.classList.remove('active');
+    }
+  }
+  if (count) {
+    count.innerText = `${el.value.length} chars`;
+  }
+}
+
+function handlePromptKeyDown(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    handleChatSubmit(e);
+  }
+}
+
+function startNewChat() {
+  switchTab('chat');
   const container = document.getElementById('chat-messages-container');
   if (container) {
     container.innerHTML = `
-      <div id="chat-welcome-card" class="p-6 rounded-2xl border border-dashed border-slate-800 bg-slate-900/30 text-center space-y-4">
-        <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 mx-auto flex items-center justify-center">
-          <i data-lucide="sparkles" class="w-6 h-6"></i>
+      <div id="chat-welcome-card" class="my-auto py-12 flex flex-col items-center justify-center text-center space-y-6">
+        <div class="w-12 h-12 rounded-2xl bg-[#2f2f2f] border border-[#424242] text-white flex items-center justify-center shadow-md">
+          <i data-lucide="sparkles" class="w-6 h-6 text-emerald-400"></i>
         </div>
-        <div class="max-w-md mx-auto">
-          <h3 class="text-base font-semibold text-slate-200">Chat Feed Cleared</h3>
-          <p class="text-xs text-slate-400 mt-1">Enter a prompt below to start a new optimization run.</p>
+        <div class="space-y-1.5 max-w-md">
+          <h2 class="text-xl font-semibold text-white">How can I optimize your prompt today?</h2>
+          <p class="text-xs text-[#8e8e8e]">
+            Fine-tuned semantic SLMs enrich prompts & TOON compresses structured data before dispatching to Ollama / LM Studio.
+          </p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full max-w-xl text-left pt-2">
+          <button onclick="loadSamplePreset('ecommerce_catalog')" class="starter-card group">
+            <div class="text-xs font-semibold text-white group-hover:text-emerald-400 transition flex items-center justify-between">
+              <span>📦 Orders & Inventory (TOON)</span>
+              <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-[#8e8e8e] group-hover:text-emerald-400 transition"></i>
+            </div>
+            <p class="text-[11px] text-[#8e8e8e] mt-1 leading-snug">
+              Compress 5 tabular order records by 56.5% tokens and draft an executive shipping alert.
+            </p>
+          </button>
+          <button onclick="loadSamplePreset('vague_budget')" class="starter-card group">
+            <div class="text-xs font-semibold text-white group-hover:text-emerald-400 transition flex items-center justify-between">
+              <span>✈️ Trip Budget Planning</span>
+              <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-[#8e8e8e] group-hover:text-emerald-400 transition"></i>
+            </div>
+            <p class="text-[11px] text-[#8e8e8e] mt-1 leading-snug">
+              Enrich vague prompts with accommodation, transport, and itemized cost constraints.
+            </p>
+          </button>
+          <button onclick="loadSamplePreset('server_telemetry')" class="starter-card group">
+            <div class="text-xs font-semibold text-white group-hover:text-emerald-400 transition flex items-center justify-between">
+              <span>🖥️ Server Telemetry Array</span>
+              <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-[#8e8e8e] group-hover:text-emerald-400 transition"></i>
+            </div>
+            <p class="text-[11px] text-[#8e8e8e] mt-1 leading-snug">
+              Convert sensor stream JSON to TOON format and summarize CPU/memory anomalies.
+            </p>
+          </button>
+          <button onclick="loadSamplePreset('code_refactor')" class="starter-card group">
+            <div class="text-xs font-semibold text-white group-hover:text-emerald-400 transition flex items-center justify-between">
+              <span>🐍 Python Code Refactoring</span>
+              <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-[#8e8e8e] group-hover:text-emerald-400 transition"></i>
+            </div>
+            <p class="text-[11px] text-[#8e8e8e] mt-1 leading-snug">
+              Anticipate performance edge cases, type hints, and asymptotic complexity in one prompt.
+            </p>
+          </button>
         </div>
       </div>
     `;
     if (window.lucide) lucide.createIcons();
   }
+  const promptInput = document.getElementById('prompt-input-text');
+  if (promptInput) {
+    promptInput.value = '';
+    handlePromptInput(promptInput);
+  }
+}
+
+function clearChatFeed() {
+  startNewChat();
+}
+
+function escapeForAttribute(str) {
+  if (!str) return '';
+  return str.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$/g, '\\$');
+}
+
+function copyToClipboard(text, btnElement) {
+  if (!navigator.clipboard) return;
+  navigator.clipboard.writeText(text).then(() => {
+    if (btnElement) {
+      const origHtml = btnElement.innerHTML;
+      btnElement.innerHTML = `<i data-lucide="check" class="w-3 h-3 text-emerald-400"></i><span class="text-emerald-400">Copied</span>`;
+      if (window.lucide) lucide.createIcons();
+      setTimeout(() => {
+        btnElement.innerHTML = origHtml;
+        if (window.lucide) lucide.createIcons();
+      }, 2000);
+    }
+  });
 }
 
 // -----------------------------------------------------------------------------
@@ -338,8 +524,14 @@ async function handleChatSubmit(e) {
     }
   }
 
-  // Clear input
+  // Clear input & reset height
   promptInput.value = '';
+  promptInput.style.height = 'auto';
+  const btnSend = document.getElementById('btn-send-prompt');
+  if (btnSend) {
+    btnSend.disabled = true;
+    btnSend.classList.remove('active');
+  }
   document.getElementById('char-count-text').innerText = '0 chars';
 
   // Hide welcome card
@@ -348,37 +540,23 @@ async function handleChatSubmit(e) {
 
   const container = document.getElementById('chat-messages-container');
 
-  // Render User Message Card
+  // Render User Message Bubble (ChatGPT Style)
   const userMsgId = 'msg-' + Date.now();
   const userCardHtml = `
-    <div id="${userMsgId}" class="flex flex-col gap-2 max-w-4xl mx-auto">
-      <div class="flex items-center justify-between text-xs text-slate-400 px-1">
-        <span class="flex items-center gap-1.5 font-medium text-indigo-300">
-          <i data-lucide="user" class="w-3.5 h-3.5"></i> User Prompt
-        </span>
-        <span class="font-mono text-[11px] text-slate-500">${new Date().toLocaleTimeString()}</span>
-      </div>
-      <div class="glass-card rounded-2xl p-4 border border-slate-700/60 bg-slate-900/90 text-slate-100 text-sm whitespace-pre-wrap leading-relaxed shadow-lg">
+    <div id="${userMsgId}" class="flex justify-end w-full">
+      <div class="user-bubble">
         ${escapeHtml(prompt)}
       </div>
     </div>
   `;
   container.insertAdjacentHTML('beforeend', userCardHtml);
 
-  // Render Loading Card
+  // Render Minimalist Loading Card (ChatGPT Style)
   const loadingId = 'loading-' + Date.now();
   const loadingHtml = `
-    <div id="${loadingId}" class="glass-panel rounded-2xl p-5 max-w-4xl mx-auto loading-pulse border border-indigo-500/30 space-y-3">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <div class="w-4 h-4 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin"></div>
-          <span class="text-xs font-semibold text-indigo-300">Dual-Stage Pipeline In Progress...</span>
-        </div>
-        <span class="text-[11px] font-mono text-slate-400">SLM: ${slmId} &rarr; ${downstreamProvider}</span>
-      </div>
-      <div class="h-2 w-full bg-slate-800 rounded-full overflow-hidden">
-        <div class="h-full bg-gradient-to-r from-indigo-500 via-purple-500 to-cyan-400 animate-pulse w-3/4"></div>
-      </div>
+    <div id="${loadingId}" class="flex items-center space-x-2.5 text-xs text-[#8e8e8e] py-3">
+      <div class="w-3.5 h-3.5 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin"></div>
+      <span class="chatgpt-pulse">Optimizing prompt & running dual pathways...</span>
     </div>
   `;
   container.insertAdjacentHTML('beforeend', loadingHtml);
@@ -420,7 +598,7 @@ async function handleChatSubmit(e) {
   } catch (err) {
     document.getElementById(loadingId)?.remove();
     const errorHtml = `
-      <div class="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs max-w-4xl mx-auto flex items-start gap-2">
+      <div class="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs w-full flex items-start gap-2">
         <i data-lucide="alert-circle" class="w-4 h-4 flex-shrink-0 mt-0.5"></i>
         <div>
           <div class="font-bold">Pipeline Error:</div>
@@ -447,20 +625,20 @@ function renderPipelineTurn(data, container) {
   if (opt.toon_stats) {
     const ts = opt.toon_stats;
     toonSectionHtml = `
-      <div class="p-3 rounded-xl bg-cyan-950/30 border border-cyan-500/20 text-xs space-y-2 mb-3">
+      <div class="p-3 rounded-2xl bg-[#171717] border border-cyan-500/30 text-xs space-y-1.5 mb-3">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-1.5 font-semibold text-cyan-300">
             <i data-lucide="minimize-2" class="w-3.5 h-3.5"></i>
-            Stage 1: TOON Structured Data Compression
+            Stage 1: TOON Structured Compression
           </div>
-          <span class="badge-glow-cyan text-[10px] font-mono px-2 py-0.5 rounded-full font-bold">
+          <span class="text-[10px] font-mono px-2 py-0.5 rounded-full font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
             ${ts.token_savings_pct || 0}% Tokens Saved
           </span>
         </div>
-        <div class="grid grid-cols-3 gap-2 font-mono text-[11px] text-slate-300">
-          <div>JSON Chars: <span class="text-slate-100 font-bold">${ts.raw_json_chars || ts.json_char_length || 0}</span></div>
-          <div>TOON Chars: <span class="text-slate-100 font-bold">${ts.toon_chars || ts.toon_char_length || 0}</span></div>
-          <div>Saved: <span class="text-emerald-400 font-bold">${ts.saved_tokens || opt.toon_tokens_saved || 0} tokens</span></div>
+        <div class="grid grid-cols-3 gap-2 font-mono text-[11px] text-[#8e8e8e]">
+          <div>JSON Chars: <span class="text-white font-bold">${ts.raw_json_chars || ts.json_char_length || 0}</span></div>
+          <div>TOON Chars: <span class="text-white font-bold">${ts.toon_chars || ts.toon_char_length || 0}</span></div>
+          <div>Saved: <span class="text-emerald-400 font-bold">${ts.saved_tokens || opt.toon_tokens_saved || 0} tok</span></div>
         </div>
       </div>
     `;
@@ -475,182 +653,140 @@ function renderPipelineTurn(data, container) {
     const optMarkdown = marked.parse(down.response || '');
 
     const dualPathwayHtml = `
-      <div id="${cardId}" class="max-w-6xl mx-auto space-y-4">
+      <div id="${cardId}" class="space-y-4 w-full">
         ${toonSectionHtml}
 
-        <!-- Dual-Pathway Scorecard Header -->
-        <div class="glass-panel rounded-2xl p-4 border border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-slate-900/90 to-indigo-500/10 space-y-3 shadow-xl">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
-            <div class="flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
-              <h3 class="text-sm font-bold text-amber-200 flex items-center gap-1.5">
-                <i data-lucide="git-compare" class="w-4 h-4 text-amber-400"></i>
-                Dual-Pathway Evaluation Scorecard
-              </h3>
-            </div>
-            <span class="text-xs px-2.5 py-1 rounded-full font-bold font-mono ${isLlmFaster ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-slate-800 text-slate-300'}">
-              ${comp.summary_verdict || (isLlmFaster ? `⚡ Pathway 1 saved ${comp.time_saved_ms}ms on LLM` : 'Dual evaluation complete')}
+        <!-- Dual-Pathway Minimal Scorecard Bar (Neumorphic Soft Raised) -->
+        <div class="neu-raised-sm p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span class="font-bold text-white flex items-center gap-1.5">
+              <i data-lucide="git-compare" class="w-3.5 h-3.5 text-amber-400"></i>
+              Dual-Pathway A/B Comparison
             </span>
           </div>
-
-          <!-- Key Comparative Metric Badges Grid -->
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs font-mono">
-            <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800">
-              <div class="text-[10px] text-slate-400 uppercase font-sans">LLM Generation Latency</div>
-              <div class="text-sm font-bold text-white mt-0.5">
-                ${down.latency_ms} ms <span class="text-slate-400 text-xs font-normal">vs ${base.latency_ms} ms</span>
-              </div>
-              <div class="text-[10px] ${isLlmFaster ? 'text-emerald-400' : 'text-amber-400'} font-bold">
-                ${isLlmFaster ? `⚡ -${comp.time_saved_ms} ms (${Math.round((comp.time_saved_ms / base.latency_ms) * 100)}% faster)` : `+${Math.abs(comp.time_saved_ms)} ms`}
-              </div>
-            </div>
-
-            <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800">
-              <div class="text-[10px] text-slate-400 uppercase font-sans">Total Turnaround (E2E)</div>
-              <div class="text-sm font-bold text-white mt-0.5">
-                ${Math.round(opt.slm_latency_ms + down.latency_ms)} ms <span class="text-slate-400 text-xs font-normal">vs ${base.latency_ms} ms</span>
-              </div>
-              <div class="text-[10px] ${isTotalFaster ? 'text-emerald-400' : 'text-slate-400'}">
-                SLM Overhead: ${opt.slm_latency_ms} ms
-              </div>
-            </div>
-
-            <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800">
-              <div class="text-[10px] text-slate-400 uppercase font-sans">Prompt Context Tokens</div>
-              <div class="text-sm font-bold text-white mt-0.5">
-                ${opt.optimized_tokens} <span class="text-slate-400 text-xs font-normal">vs ${opt.raw_tokens} raw</span>
-              </div>
-              <div class="text-[10px] ${opt.reduction_pct >= 0 ? 'text-emerald-400' : 'text-purple-400'}">
-                ${opt.reduction_pct >= 0 ? '-' : '+'}${Math.abs(opt.reduction_pct)}% prompt delta
-              </div>
-            </div>
-
-            <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800">
-              <div class="text-[10px] text-slate-400 uppercase font-sans">Completion Tokens</div>
-              <div class="text-sm font-bold text-white mt-0.5">
-                ${down.completion_tokens || 0} <span class="text-slate-400 text-xs font-normal">vs ${base.completion_tokens || 0}</span>
-              </div>
-              <div class="text-[10px] ${tokensSaved > 0 ? 'text-emerald-400' : 'text-slate-400'} font-bold">
-                ${tokensSaved > 0 ? `🎯 ${tokensSaved} fewer output tokens` : `${Math.abs(tokensSaved)} more output tokens`}
-              </div>
-            </div>
+          <div class="flex items-center gap-2 font-mono text-[11px]">
+            <span class="neu-pill-badge px-3 py-1 font-bold ${isLlmFaster ? 'text-emerald-300' : 'text-[#94a3b8]'}">
+              ${comp.summary_verdict || (isLlmFaster ? `⚡ Pathway 1 saved ${comp.time_saved_ms}ms on LLM` : 'Dual evaluation complete')}
+            </span>
           </div>
         </div>
 
         <!-- Side-by-Side Dual-Pathway Response Grid -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           
-          <!-- LEFT COLUMN: Pathway 2 (Direct: Prompt -> LLM) -->
-          <div class="glass-card rounded-2xl p-4 border border-rose-500/20 bg-slate-900/80 space-y-3 flex flex-col justify-between">
+          <!-- LEFT COLUMN: Pathway 2 (Direct LLM Baseline) -->
+          <div class="neu-raised-sm p-4 flex flex-col justify-between space-y-3">
             <div class="space-y-3">
-              <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+              <div class="flex items-center justify-between border-b border-[#2c3342]/40 pb-2">
                 <div class="flex items-center gap-1.5 font-bold text-rose-300 text-xs">
-                  <span class="w-5 h-5 rounded-full bg-rose-500/20 text-rose-300 flex items-center justify-center font-mono text-[10px]">2</span>
-                  <span>Pathway 2: Direct (Prompt &rarr; LLM Baseline)</span>
+                  <span class="w-5 h-5 rounded-full bg-rose-500/20 text-rose-300 flex items-center justify-center font-mono text-[10px] neu-pill-badge">2</span>
+                  <span>Pathway 2: Direct (Baseline)</span>
                 </div>
-                <span class="text-[10px] font-mono text-slate-400">${base.latency_ms} ms</span>
-              </div>
-
-              <!-- Raw Prompt Snippet -->
-              <div class="p-2.5 rounded-lg bg-slate-950/90 border border-slate-800 text-[11px] font-mono text-slate-400">
-                <span class="text-rose-400/80 uppercase font-bold text-[9px] block mb-0.5">Unoptimized Raw Input (${opt.raw_tokens} tokens):</span>
-                ${escapeHtml(opt.raw_prompt)}
+                <span class="text-[10px] font-mono neu-pill-badge text-[#94a3b8]">${base.latency_ms} ms</span>
               </div>
 
               <!-- Direct LLM Response Body -->
-              <div class="prose-chat text-xs text-slate-200 leading-relaxed max-h-96 overflow-y-auto pr-1">
+              <div class="prose-chat text-xs text-[#f1f5f9] leading-relaxed max-h-96 overflow-y-auto pr-1">
                 ${rawMarkdown}
               </div>
             </div>
 
-            <div class="pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px] font-mono text-slate-400">
-              <span>Output: <strong class="text-white">${base.completion_tokens || 0}</strong> tok</span>
-              <span>Speed: <strong class="text-slate-200">${base.tokens_per_sec || 0} tok/s</strong></span>
-              <span>Time: <strong class="text-rose-300">${base.latency_ms} ms</strong></span>
+            <div class="pt-2 border-t border-[#2c3342]/40 flex items-center justify-between text-[11px] font-mono text-[#94a3b8]">
+              <span>${base.completion_tokens || 0} tok &bull; ${base.tokens_per_sec || 0} tok/s</span>
+              <button onclick="copyToClipboard(\`${escapeForAttribute(base.response || '')}\`, this)" class="neu-btn px-2.5 py-1 text-[10px] text-[#94a3b8] hover:text-white flex items-center gap-1">
+                <i data-lucide="copy" class="w-3 h-3"></i>
+                <span>Copy</span>
+              </button>
             </div>
           </div>
 
-          <!-- RIGHT COLUMN: Pathway 1 (Optimized: Prompt -> SLM -> LLM) -->
-          <div class="glass-card rounded-2xl p-4 border border-emerald-500/30 bg-slate-900/80 space-y-3 flex flex-col justify-between shadow-lg">
+          <!-- RIGHT COLUMN: Pathway 1 (SLM + LLM Optimized) -->
+          <div class="neu-raised-sm p-4 flex flex-col justify-between space-y-3 border-emerald-500/20">
             <div class="space-y-3">
-              <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+              <div class="flex items-center justify-between border-b border-[#2c3342]/40 pb-2">
                 <div class="flex items-center gap-1.5 font-bold text-emerald-300 text-xs">
-                  <span class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center font-mono text-[10px]">1</span>
-                  <span>Pathway 1: Optimized (Prompt &rarr; SLM &rarr; LLM)</span>
+                  <span class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center font-mono text-[10px] neu-pill-badge">1</span>
+                  <span>Pathway 1: Optimized (${opt.model_id})</span>
                 </div>
                 <div class="flex items-center gap-2 text-[10px] font-mono">
-                  <span class="text-purple-300">SLM: ${opt.slm_latency_ms} ms</span>
-                  <span class="text-emerald-400 font-bold">LLM: ${down.latency_ms} ms</span>
+                  <span class="text-emerald-400 font-bold neu-pill-badge">${down.latency_ms} ms</span>
                 </div>
               </div>
 
-              <!-- SLM Rewritten Prompt Snippet -->
-              <div class="p-2.5 rounded-lg bg-purple-950/20 border border-purple-500/20 text-[11px] font-mono text-slate-200">
-                <span class="text-purple-400 uppercase font-bold text-[9px] block mb-0.5">SLM Rewritten Prompt (${opt.optimized_tokens} tokens):</span>
-                ${escapeHtml(opt.optimized_prompt)}
-              </div>
+              <!-- Collapsible SLM Prompt Rewrite Disclosure -->
+              <details class="text-xs neu-sunken p-2.5 cursor-pointer">
+                <summary class="font-semibold text-emerald-400 flex items-center justify-between">
+                  <span>SLM Rewritten Prompt (${opt.optimized_tokens} tokens)</span>
+                  <span class="text-[10px] text-[#94a3b8] font-mono">${opt.slm_latency_ms} ms</span>
+                </summary>
+                <div class="mt-2 text-xs font-mono text-[#f1f5f9] select-all bg-[#181b22] p-2.5 rounded-lg border border-[#2c3342]/30">
+                  ${escapeHtml(opt.optimized_prompt)}
+                </div>
+              </details>
 
               <!-- Optimized LLM Response Body -->
-              <div class="prose-chat text-xs text-slate-200 leading-relaxed max-h-96 overflow-y-auto pr-1">
+              <div class="prose-chat text-xs text-[#f1f5f9] leading-relaxed max-h-96 overflow-y-auto pr-1">
                 ${optMarkdown}
               </div>
             </div>
 
-            <div class="pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px] font-mono text-slate-400">
-              <span>Output: <strong class="text-white">${down.completion_tokens || 0}</strong> tok</span>
-              <span>Speed: <strong class="text-emerald-400">${down.tokens_per_sec || 0} tok/s</strong></span>
-              <span>Total: <strong class="text-emerald-300">${Math.round(opt.slm_latency_ms + down.latency_ms)} ms</strong></span>
+            <div class="pt-2 border-t border-[#2c3342]/40 flex items-center justify-between text-[11px] font-mono text-[#94a3b8]">
+              <span>${down.completion_tokens || 0} tok &bull; ${down.tokens_per_sec || 0} tok/s</span>
+              <button onclick="copyToClipboard(\`${escapeForAttribute(down.response || '')}\`, this)" class="neu-btn px-2.5 py-1 text-[10px] text-[#94a3b8] hover:text-white flex items-center gap-1">
+                <i data-lucide="copy" class="w-3 h-3"></i>
+                <span>Copy</span>
+              </button>
             </div>
           </div>
 
         </div>
 
-        <!-- Comparative Telemetry Matrix Table -->
-        <div class="glass-panel rounded-xl p-3 border border-slate-800 text-[11px] overflow-x-auto font-mono">
-          <table class="w-full text-left">
-            <thead class="text-slate-500 border-b border-slate-800 text-[10px] uppercase">
-              <tr>
-                <th class="py-1 px-2">Parameter</th>
-                <th class="py-1 px-2 text-rose-300">Pathway 2: Direct (Prompt &rarr; LLM)</th>
-                <th class="py-1 px-2 text-emerald-300">Pathway 1: Optimized (Prompt &rarr; SLM &rarr; LLM)</th>
-                <th class="py-1 px-2 text-right">Delta / Optimization Gain</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-800/40 text-slate-300">
-              <tr>
-                <td class="py-1 px-2 font-sans font-medium text-slate-400">Prompt Context Tokens</td>
-                <td class="py-1 px-2">${opt.raw_tokens} tokens</td>
-                <td class="py-1 px-2">${opt.optimized_tokens} tokens</td>
-                <td class="py-1 px-2 text-right font-bold ${opt.reduction_pct >= 0 ? 'text-emerald-400' : 'text-purple-400'}">${opt.reduction_pct >= 0 ? '-' : '+'}${Math.abs(opt.reduction_pct)}%</td>
-              </tr>
-              <tr>
-                <td class="py-1 px-2 font-sans font-medium text-slate-400">SLM Preprocessing Latency</td>
-                <td class="py-1 px-2">0 ms (Bypassed)</td>
-                <td class="py-1 px-2 text-purple-300">${opt.slm_latency_ms} ms (${opt.model_id})</td>
-                <td class="py-1 px-2 text-right text-slate-400">+${opt.slm_latency_ms} ms overhead</td>
-              </tr>
-              <tr>
-                <td class="py-1 px-2 font-sans font-medium text-slate-400">Downstream LLM Latency</td>
-                <td class="py-1 px-2 text-rose-300">${base.latency_ms} ms</td>
-                <td class="py-1 px-2 text-emerald-300">${down.latency_ms} ms</td>
-                <td class="py-1 px-2 text-right font-bold ${isLlmFaster ? 'text-emerald-400' : 'text-slate-400'}">${isLlmFaster ? '-' + comp.time_saved_ms + ' ms faster' : '+' + Math.abs(comp.time_saved_ms) + ' ms'}</td>
-              </tr>
-              <tr>
-                <td class="py-1 px-2 font-sans font-medium text-slate-400">Total Roundtrip E2E Time</td>
-                <td class="py-1 px-2">${base.latency_ms} ms</td>
-                <td class="py-1 px-2">${Math.round(opt.slm_latency_ms + down.latency_ms)} ms</td>
-                <td class="py-1 px-2 text-right font-bold ${isTotalFaster ? 'text-emerald-400' : 'text-slate-400'}">${isTotalFaster ? '-' + comp.total_time_saved_ms + ' ms faster' : '+' + Math.abs(comp.total_time_saved_ms) + ' ms'}</td>
-              </tr>
-              <tr>
-                <td class="py-1 px-2 font-sans font-medium text-slate-400">Output Completion Tokens</td>
-                <td class="py-1 px-2">${base.completion_tokens || 0} tokens</td>
-                <td class="py-1 px-2">${down.completion_tokens || 0} tokens</td>
-                <td class="py-1 px-2 text-right font-bold ${tokensSaved > 0 ? 'text-emerald-400' : 'text-slate-400'}">${tokensSaved > 0 ? '-' + tokensSaved + ' tokens saved' : '+' + Math.abs(tokensSaved) + ' tokens'}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
+        <!-- Expandable Detailed Metrics Table (Neumorphic Inset) -->
+        <details class="text-xs neu-raised-sm p-3.5 cursor-pointer">
+          <summary class="font-semibold text-[#94a3b8] hover:text-white transition flex items-center gap-2">
+            <i data-lucide="activity" class="w-3.5 h-3.5 text-indigo-400"></i>
+            <span>View Comparative Telemetry Breakdown</span>
+          </summary>
+          <div class="mt-3 overflow-x-auto font-mono text-[11px] neu-sunken p-1">
+            <table class="w-full text-left">
+              <thead class="text-[#94a3b8] border-b border-[#2c3342]/40 text-[10px] uppercase">
+                <tr>
+                  <th class="py-1 px-2">Parameter</th>
+                  <th class="py-1 px-2 text-rose-300">Pathway 2: Direct LLM</th>
+                  <th class="py-1 px-2 text-emerald-300">Pathway 1: SLM + LLM</th>
+                  <th class="py-1 px-2 text-right">Delta</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[#2c3342]/30 text-[#f1f5f9]">
+                <tr>
+                  <td class="py-1.5 px-2 font-sans text-[#94a3b8]">Prompt Tokens</td>
+                  <td class="py-1.5 px-2">${opt.raw_tokens} tokens</td>
+                  <td class="py-1.5 px-2">${opt.optimized_tokens} tokens</td>
+                  <td class="py-1.5 px-2 text-right font-bold ${opt.reduction_pct >= 0 ? 'text-emerald-400' : 'text-purple-400'}">${opt.reduction_pct >= 0 ? '-' : '+'}${Math.abs(opt.reduction_pct)}%</td>
+                </tr>
+                <tr>
+                  <td class="py-1.5 px-2 font-sans text-[#94a3b8]">LLM Generation Latency</td>
+                  <td class="py-1.5 px-2 text-rose-300">${base.latency_ms} ms</td>
+                  <td class="py-1.5 px-2 text-emerald-300">${down.latency_ms} ms</td>
+                  <td class="py-1.5 px-2 text-right font-bold ${isLlmFaster ? 'text-emerald-400' : 'text-[#94a3b8]'}">${isLlmFaster ? '-' + comp.time_saved_ms + ' ms faster' : '+' + Math.abs(comp.time_saved_ms) + ' ms'}</td>
+                </tr>
+                <tr>
+                  <td class="py-1.5 px-2 font-sans text-[#94a3b8]">Total E2E Latency</td>
+                  <td class="py-1.5 px-2">${base.latency_ms} ms</td>
+                  <td class="py-1.5 px-2">${Math.round(opt.slm_latency_ms + down.latency_ms)} ms</td>
+                  <td class="py-1.5 px-2 text-right font-bold ${isTotalFaster ? 'text-emerald-400' : 'text-[#94a3b8]'}">${isTotalFaster ? '-' + comp.total_time_saved_ms + ' ms' : '+' + Math.abs(comp.total_time_saved_ms) + ' ms'}</td>
+                </tr>
+                <tr>
+                  <td class="py-1.5 px-2 font-sans text-[#94a3b8]">Completion Tokens</td>
+                  <td class="py-1.5 px-2">${base.completion_tokens || 0} tokens</td>
+                  <td class="py-1.5 px-2">${down.completion_tokens || 0} tokens</td>
+                  <td class="py-1.5 px-2 text-right font-bold ${tokensSaved > 0 ? 'text-emerald-400' : 'text-[#94a3b8]'}">${tokensSaved > 0 ? '-' + tokensSaved + ' tokens saved' : '+' + Math.abs(tokensSaved) + ' tokens'}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
       </div>
     `;
 
@@ -659,24 +795,21 @@ function renderPipelineTurn(data, container) {
     return;
   }
 
-  // Single-Pathway Fallback (When compare_mode was toggled off or downstream is 'none')
+  // Single-Pathway Fallback
   const slmHtml = `
-    <div class="p-4 rounded-xl bg-slate-900/90 border border-purple-500/20 text-xs space-y-3">
+    <div class="neu-raised-sm p-4 text-xs space-y-2.5">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
-          <span class="badge-glow-purple px-2 py-0.5 rounded-full font-semibold font-mono text-[11px]">
-            Stage 2: SLM Optimizer (${opt.model_meta?.name || opt.model_id})
+          <span class="neu-pill-badge font-semibold font-mono text-[11px] text-purple-300">
+            Stage 1: SLM (${opt.model_meta?.name || opt.model_id})
           </span>
-          <span class="text-slate-400 font-mono text-[10px]">&bull; ${opt.slm_latency_ms} ms</span>
+          <span class="text-[#94a3b8] font-mono text-[10px]">&bull; ${opt.slm_latency_ms} ms</span>
         </div>
         <div class="flex items-center gap-2 font-mono text-[11px]">
-          <span class="text-slate-400">Tokens: ${opt.raw_tokens} &rarr; <span class="text-white font-bold">${opt.optimized_tokens}</span></span>
-          <span class="px-2 py-0.5 rounded-full ${opt.reduction_pct >= 0 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-purple-500/20 text-purple-300'} font-bold">
-            ${opt.reduction_pct >= 0 ? '-' : '+'}${Math.abs(opt.reduction_pct)}%
-          </span>
+          <span class="text-[#94a3b8]">Tokens: ${opt.raw_tokens} &rarr; <span class="text-white font-bold">${opt.optimized_tokens}</span></span>
         </div>
       </div>
-      <div class="p-3 rounded-lg bg-slate-950 border border-slate-800 text-slate-200 font-mono text-[11px] leading-relaxed select-all">
+      <div class="neu-sunken p-3 text-[#f1f5f9] font-mono text-xs select-all">
         ${escapeHtml(opt.optimized_prompt)}
       </div>
     </div>
@@ -686,29 +819,35 @@ function renderPipelineTurn(data, container) {
   if (down.provider !== 'none') {
     const renderedMarkdown = marked.parse(down.response || '');
     downstreamHtml = `
-      <div class="p-5 rounded-2xl bg-slate-900/90 border border-slate-700/80 text-xs space-y-3 shadow-xl">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+      <div class="neu-raised p-5 text-xs space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#2c3342]/40 pb-2">
           <div class="flex items-center gap-2">
-            <span class="badge-glow-emerald px-2.5 py-0.5 rounded-full font-semibold font-mono text-[11px] flex items-center gap-1">
+            <span class="neu-pill-badge font-semibold font-mono text-[11px] flex items-center gap-1 text-emerald-300">
               <i data-lucide="bot" class="w-3.5 h-3.5"></i>
               ${down.provider.toUpperCase()}: ${down.model}
             </span>
-            <span class="text-slate-400 font-mono text-[11px]">${down.latency_ms} ms</span>
+            <span class="text-[#94a3b8] font-mono text-[11px] neu-pill-badge">${down.latency_ms} ms</span>
           </div>
-          <div class="flex items-center gap-3 font-mono text-[11px] text-slate-400">
+          <div class="flex items-center gap-3 font-mono text-[11px] text-[#94a3b8]">
             <span>Tokens: <strong class="text-white">${down.completion_tokens || 0}</strong></span>
             <span>Speed: <strong class="text-emerald-400">${down.tokens_per_sec || 0} tok/s</strong></span>
           </div>
         </div>
-        <div class="prose-chat text-sm text-slate-200 leading-relaxed max-w-none">
+        <div class="prose-chat text-sm text-[#f1f5f9] leading-relaxed max-w-none">
           ${renderedMarkdown}
+        </div>
+        <div class="pt-2 border-t border-[#2c3342]/40 flex justify-end">
+          <button onclick="copyToClipboard(\`${escapeForAttribute(down.response || '')}\`, this)" class="neu-btn px-3 py-1 text-[10px] text-[#94a3b8] hover:text-white flex items-center gap-1">
+            <i data-lucide="copy" class="w-3 h-3"></i>
+            <span>Copy</span>
+          </button>
         </div>
       </div>
     `;
   }
 
   const turnHtml = `
-    <div id="${cardId}" class="max-w-4xl mx-auto space-y-3">
+    <div id="${cardId}" class="w-full space-y-3">
       ${toonSectionHtml}
       ${slmHtml}
       ${downstreamHtml}

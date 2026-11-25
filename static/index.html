@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SLM Prompt Optimizer & LLM Evaluation Hub</title>
+  <title>SLM Optimizer & Evaluation Hub - Neumorphism</title>
   
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -13,12 +13,15 @@
       theme: {
         extend: {
           colors: {
-            brand: {
-              50: '#eef2ff',
-              500: '#6366f1',
-              600: '#4f46e5',
-              700: '#4338ca',
-              900: '#1e1b4b'
+            neu: {
+              base: '#1e222b',
+              sidebar: '#181b22',
+              surface: '#222733',
+              surfaceSoft: '#252b38',
+              sunken: '#181b22',
+              shadowDark: '#12141a',
+              shadowLight: '#2c3342',
+              accent: '#10b981'
             }
           }
         }
@@ -37,367 +40,437 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
   
-  <!-- Custom CSS -->
+  <!-- Custom Neumorphic Soft UI CSS -->
   <link rel="stylesheet" href="/static/style.css">
 </head>
-<body class="min-h-screen flex flex-col bg-[#090d16] text-slate-100 antialiased selection:bg-indigo-500 selection:text-white">
+<body class="h-screen w-screen overflow-hidden flex bg-[#1e222b] text-[#f1f5f9] antialiased">
 
   <!-- ========================================================================= -->
-  <!-- Top Navigation Header -->
+  <!-- Left Sidebar (Neumorphic Soft UI Navigation & Pipeline Config) -->
   <!-- ========================================================================= -->
-  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-50">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-16">
+  <aside id="sidebar" class="w-72 flex-shrink-0 bg-[#181b22] border-r border-[#12141a] shadow-[4px_0_15px_rgba(18,20,26,0.5)] flex flex-col justify-between transition-all duration-200 z-40 select-none">
+    
+    <!-- Top Part: App Brand & Navigation Items -->
+    <div class="p-3.5 space-y-3.5 flex-1 overflow-y-auto">
       
-      <!-- Logo & Branding -->
-      <div class="flex items-center space-x-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-cyan-400 flex items-center justify-center shadow-lg shadow-indigo-500/20">
-          <i data-lucide="zap" class="w-5 h-5 text-white"></i>
+      <!-- Brand & New Chat Row -->
+      <div class="flex items-center justify-between px-1.5 pt-1 pb-1">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-600 via-teal-600 to-indigo-600 flex items-center justify-center shadow-[3px_3px_8px_#12141a,-2px_-2px_6px_#2c3342]">
+            <i data-lucide="zap" class="w-4 h-4 text-white"></i>
+          </div>
+          <div>
+            <div class="font-bold text-sm text-white tracking-tight flex items-center gap-1.5">
+              SLM Optimizer
+              <span class="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v3.0</span>
+            </div>
+            <div class="text-[11px] text-[#94a3b8]">Dual-Pathway A/B Hub</div>
+          </div>
         </div>
-        <div>
-          <h1 class="font-bold text-lg bg-gradient-to-r from-white via-indigo-100 to-indigo-300 bg-clip-text text-transparent flex items-center gap-2">
-            SLM Prompt Optimizer
-            <span class="text-xs font-mono font-medium px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">v3.0 Dual-Stage</span>
-          </h1>
-          <p class="text-xs text-slate-400">TOON Token Compression + Semantic SLMs &rarr; Ollama / LM Studio Evaluation</p>
-        </div>
+        <button onclick="toggleSidebar()" class="lg:hidden p-1.5 rounded-lg neu-btn text-[#94a3b8] hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
       </div>
 
-      <!-- System Status Badges -->
-      <div class="flex items-center space-x-3">
-        <!-- GPU Device Badge -->
-        <div id="gpu-status-badge" class="hidden sm:flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-mono bg-slate-800 border border-slate-700 text-slate-300">
-          <i data-lucide="cpu" class="w-3.5 h-3.5 text-cyan-400"></i>
-          <span id="gpu-name-text">RTX 4070 (CUDA)</span>
-        </div>
+      <!-- New Chat Button (Tactile Neumorphic Pill) -->
+      <button onclick="startNewChat()" class="neu-btn w-full py-2.5 px-3.5 text-sm text-white font-medium flex items-center justify-between group">
+        <span class="flex items-center gap-2">
+          <i data-lucide="plus" class="w-4 h-4 text-emerald-400 group-hover:scale-110 transition-transform"></i>
+          <span>New Chat</span>
+        </span>
+        <kbd class="text-[10px] font-mono text-[#94a3b8] bg-[#181b22] px-1.5 py-0.5 rounded shadow-[inset_1px_1px_2px_#12141a]">Ctrl+K</kbd>
+      </button>
 
-        <!-- Ollama / Downstream Status Badge -->
-        <div id="ollama-status-badge" class="flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-mono bg-slate-800 border border-slate-700 text-slate-300">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span id="ollama-text">Ollama: llama3</span>
-        </div>
-
-        <!-- Active SLM Badge -->
-        <div class="hidden md:flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-mono badge-glow-purple">
-          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-purple-400"></i>
-          <span id="active-slm-pill">Flan-T5-Base (AdamW)</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Navigation Tabs Bar -->
-    <div class="border-t border-slate-800/80 bg-slate-900/50">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex space-x-1 overflow-x-auto">
-        <button onclick="switchTab('chat')" id="tab-btn-chat" class="tab-btn active px-4 py-2.5 text-sm font-medium flex items-center space-x-2 border-b-2 border-transparent transition-all">
-          <i data-lucide="message-square" class="w-4 h-4 text-indigo-400"></i>
+      <!-- Navigation Tabs -->
+      <nav class="space-y-1.5 pt-1">
+        <button onclick="switchTab('chat')" id="tab-btn-chat" class="nav-item active w-full text-xs font-medium text-left">
+          <i data-lucide="message-square" class="w-4 h-4 text-emerald-400"></i>
           <span>Chat & Pipeline</span>
         </button>
-        <button onclick="switchTab('arena')" id="tab-btn-arena" class="tab-btn px-4 py-2.5 text-sm font-medium flex items-center space-x-2 border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition-all">
+        <button onclick="switchTab('dashboard')" id="tab-btn-dashboard" class="nav-item w-full text-xs font-medium text-left">
+          <i data-lucide="bar-chart-3" class="w-4 h-4 text-indigo-400"></i>
+          <span>Evaluation & Metrics</span>
+        </button>
+        <button onclick="switchTab('arena')" id="tab-btn-arena" class="nav-item w-full text-xs font-medium text-left">
           <i data-lucide="swords" class="w-4 h-4 text-amber-400"></i>
           <span>Multi-SLM Arena</span>
         </button>
-        <button onclick="switchTab('dashboard')" id="tab-btn-dashboard" class="tab-btn px-4 py-2.5 text-sm font-medium flex items-center space-x-2 border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition-all">
-          <i data-lucide="bar-chart-3" class="w-4 h-4 text-emerald-400"></i>
-          <span>Evaluation & Metrics</span>
-        </button>
-        <button onclick="switchTab('models')" id="tab-btn-models" class="tab-btn px-4 py-2.5 text-sm font-medium flex items-center space-x-2 border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition-all">
+        <button onclick="switchTab('models')" id="tab-btn-models" class="nav-item w-full text-xs font-medium text-left">
           <i data-lucide="layers" class="w-4 h-4 text-cyan-400"></i>
           <span>Model Registry</span>
         </button>
-        <button onclick="switchTab('settings')" id="tab-btn-settings" class="tab-btn px-4 py-2.5 text-sm font-medium flex items-center space-x-2 border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition-all">
+        <button onclick="switchTab('settings')" id="tab-btn-settings" class="nav-item w-full text-xs font-medium text-left">
           <i data-lucide="settings" class="w-4 h-4 text-purple-400"></i>
           <span>Connectivity</span>
         </button>
-      </div>
-    </div>
-  </header>
+      </nav>
 
-  <!-- ========================================================================= -->
-  <!-- Main Content Container -->
-  <!-- ========================================================================= -->
-  <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 flex flex-col">
+      <!-- Sidebar Pipeline Configuration Card (Tactile Raised Container) -->
+      <div class="neu-raised-sm p-3.5 space-y-3.5 mt-2">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-[#94a3b8] px-1 flex items-center justify-between border-b border-[#2c3342]/40 pb-2">
+          <span>Pipeline Setup</span>
+          <span class="flex items-center gap-1 text-[10px] text-emerald-400 font-mono">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            Ready
+          </span>
+        </div>
 
-    <!-- ======================================================================= -->
-    <!-- TAB 1: Chat Playground & Pipeline -->
-    <!-- ======================================================================= -->
-    <div id="tab-content-chat" class="tab-panel flex-1 flex flex-col lg:flex-row gap-6">
-      
-      <!-- Left Controls Sidebar -->
-      <aside class="w-full lg:w-80 flex-shrink-0 flex flex-col gap-4">
-        
-        <!-- Model Selection Panel -->
-        <div class="glass-panel rounded-2xl p-4 flex flex-col gap-4">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-semibold tracking-wide text-slate-200 flex items-center gap-2">
-              <i data-lucide="sliders" class="w-4 h-4 text-indigo-400"></i>
-              Pipeline Configuration
-            </h2>
-            <button onclick="loadSamplePreset('ecommerce_catalog')" class="text-xs text-indigo-400 hover:text-indigo-300 underline">
-              Load Preset
+        <!-- Stage 1: SLM Optimizer Selector -->
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-xs text-[#94a3b8] px-1">
+            <span>Stage 1: SLM</span>
+            <span id="slm-param-badge" class="neu-pill-badge text-[10px] font-mono text-emerald-300">247.6M</span>
+          </div>
+          <select id="select-slm" onchange="onSlmChanged()" class="w-full rounded-xl px-2.5 py-2 text-xs text-white cursor-pointer">
+            <option value="flan_adamw" selected>Flan-T5-Base (AdamW) - 248M</option>
+            <option value="flan_adafactor">Flan-T5-Base (Adafactor) - 248M</option>
+            <option value="t5_adafactor">T5-Small (Adafactor) - 60.5M [Fast 35ms]</option>
+            <option value="t5_adamw">T5-Small (AdamW) - 60.5M</option>
+            <option value="bypass">Direct Bypass (Raw Prompt Baseline)</option>
+            <option value="mock">Mock / Heuristic Engine</option>
+          </select>
+          <p id="slm-desc" class="text-[10px] text-[#64748b] px-1 truncate">
+            Anticipatory prompt optimization fine-tuned with AdamW.
+          </p>
+        </div>
+
+        <!-- Stage 2: Downstream LLM Provider Selector -->
+        <div class="space-y-1.5">
+          <div class="text-xs text-[#94a3b8] px-1">Stage 2: Downstream LLM</div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" onclick="setDownstreamProvider('ollama')" id="btn-provider-ollama" class="neu-btn py-1.5 px-1.5 text-[11px] text-emerald-300 font-medium text-center">
+              Ollama
+            </button>
+            <button type="button" onclick="setDownstreamProvider('lmstudio')" id="btn-provider-lmstudio" class="neu-btn py-1.5 px-1.5 text-[11px] text-[#94a3b8] font-medium text-center">
+              LM Studio
+            </button>
+            <button type="button" onclick="setDownstreamProvider('none')" id="btn-provider-none" class="neu-btn py-1.5 px-1.5 text-[11px] text-[#94a3b8] font-medium text-center">
+              None
             </button>
           </div>
+          <select id="select-downstream-model" class="w-full rounded-xl px-2.5 py-2 text-xs text-white cursor-pointer mt-1">
+            <option value="llama3:latest">llama3:latest (Ollama 8B)</option>
+          </select>
+        </div>
 
-          <!-- SLM Model Selector -->
-          <div>
-            <label class="block text-xs font-medium text-slate-300 mb-1 flex items-center justify-between">
-              <span>Stage 1: SLM Optimizer</span>
-              <span id="slm-param-badge" class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-mono">247.6M</span>
+        <!-- Dual-Pathway Evaluation Toggle -->
+        <div class="p-3 rounded-xl neu-sunken-sm flex items-center justify-between">
+          <div class="space-y-0.5 pr-2">
+            <div class="text-xs font-semibold text-white flex items-center gap-1.5">
+              <i data-lucide="git-compare" class="w-3.5 h-3.5 text-amber-400"></i>
+              Dual-Pathway A/B
+            </div>
+            <div class="text-[10px] text-[#94a3b8] leading-tight">
+              Compare <strong class="text-emerald-400">SLM+LLM</strong> vs <strong class="text-rose-400">Direct</strong>
+            </div>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
+            <input type="checkbox" id="toggle-compare-mode" checked class="sr-only peer">
+            <div class="w-9 h-5 neu-toggle-track peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-[#f1f5f9] after:shadow-[1px_1px_3px_#12141a] after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+          </label>
+        </div>
+
+        <!-- TOON Structured Data Toggle & Trigger -->
+        <div class="p-3 rounded-xl neu-sunken-sm space-y-2">
+          <div class="flex items-center justify-between">
+            <div class="space-y-0.5">
+              <div class="text-xs font-semibold text-white flex items-center gap-1.5">
+                <i data-lucide="minimize-2" class="w-3.5 h-3.5 text-cyan-400"></i>
+                TOON Compression
+              </div>
+              <div class="text-[10px] text-[#94a3b8] leading-tight">
+                Tabular JSON token reduction
+              </div>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
+              <input type="checkbox" id="toggle-use-toon" checked onchange="toggleToonDataEditor()" class="sr-only peer">
+              <div class="w-9 h-5 neu-toggle-track peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-[#f1f5f9] after:shadow-[1px_1px_3px_#12141a] after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-cyan-600"></div>
             </label>
-            <select id="select-slm" onchange="onSlmChanged()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition">
-              <option value="flan_adamw" selected>Flan-T5-Base (AdamW) - 248M [Recommended]</option>
-              <option value="flan_adafactor">Flan-T5-Base (Adafactor) - 248M</option>
-              <option value="t5_adafactor">T5-Small(Adafactor) - 60.5M [Fast 35ms]</option>
-              <option value="t5_adamw">T5-Small(AdamW) - 60.5M</option>
-              <option value="bypass">Direct Bypass (Raw Prompt Baseline)</option>
-              <option value="mock">Mock / Heuristic Engine (Instant)</option>
-            </select>
-            <p id="slm-desc" class="text-[11px] text-slate-400 mt-1 italic leading-tight">
-              Anticipatory prompt optimization fine-tuned with AdamW on 66.5K pairs.
+          </div>
+
+          <!-- Quick Button to Open / Edit Structured JSON -->
+          <button type="button" onclick="openToonModal()" class="neu-btn w-full py-1.5 px-2 text-[11px] text-[#f1f5f9] flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="code-2" class="w-3.5 h-3.5 text-cyan-400"></i>
+            <span id="toon-sidebar-label">Attach Structured JSON Data</span>
+          </button>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- Bottom Part: Hardware Status & Account Profile -->
+    <div class="p-3.5 border-t border-[#12141a] space-y-2.5">
+      <!-- Hardware Telemetry Pill (Tactile Inset Carved Display) -->
+      <div class="neu-sunken-sm flex items-center justify-between px-3 py-2 text-[11px] text-[#94a3b8] font-mono">
+        <div id="gpu-status-badge" class="flex items-center gap-1.5 truncate">
+          <i data-lucide="cpu" class="w-3.5 h-3.5 text-cyan-400"></i>
+          <span id="gpu-name-text">RTX 4070 (CUDA)</span>
+        </div>
+        <div id="ollama-status-badge" class="flex items-center gap-1">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="ollama-text" class="text-white font-semibold">Ollama</span>
+        </div>
+      </div>
+
+      <!-- Footer Quick Action Links -->
+      <div class="flex items-center justify-between text-[11px] text-[#94a3b8] px-1">
+        <button onclick="clearChatFeed()" class="hover:text-rose-400 transition flex items-center gap-1">
+          <i data-lucide="trash-2" class="w-3 h-3"></i>
+          Clear Chat
+        </button>
+        <button onclick="resetAnalytics()" class="hover:text-amber-400 transition flex items-center gap-1">
+          <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+          Reset Metrics
+        </button>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- ========================================================================= -->
+  <!-- Main Workspace Container -->
+  <!-- ========================================================================= -->
+  <main class="flex-1 flex flex-col h-screen min-w-0 bg-[#1e222b] relative">
+
+    <!-- Top Minimalist Header (Neumorphic Elevated Bar) -->
+    <header class="h-14 border-b border-[#12141a] shadow-[0_4px_12px_rgba(18,20,26,0.35)] px-4 sm:px-6 flex items-center justify-between flex-shrink-0 z-20">
+      
+      <!-- Left: Sidebar Toggle + Active Model Pill Dropdown -->
+      <div class="flex items-center space-x-3">
+        <button onclick="toggleSidebar()" id="btn-toggle-sidebar" class="neu-btn p-2 text-[#94a3b8] hover:text-white transition" title="Toggle Sidebar">
+          <i data-lucide="panel-left" class="w-4 h-4"></i>
+        </button>
+
+        <!-- Current Model Pill -->
+        <div class="flex items-center">
+          <button onclick="toggleSidebar()" class="model-pill-btn flex items-center space-x-1.5 text-sm font-semibold text-white">
+            <span class="text-emerald-400">⚡</span>
+            <span id="active-slm-pill">Flan-T5-Base</span>
+            <span class="text-[#64748b] font-normal text-xs">&rarr;</span>
+            <span id="header-downstream-pill" class="text-[#94a3b8] text-xs font-normal font-mono">llama3:latest</span>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-[#64748b]"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: Dual-Pathway Badge & New Chat Shortcut -->
+      <div class="flex items-center space-x-2.5">
+        <span id="badge-dual-indicator" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono neu-pill-badge text-amber-300">
+          <i data-lucide="git-compare" class="w-3.5 h-3.5 text-amber-400"></i>
+          <span>A/B Comparison Active</span>
+        </span>
+        <button onclick="startNewChat()" class="neu-btn p-2 text-[#94a3b8] hover:text-white transition" title="New Chat">
+          <i data-lucide="square-pen" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- ======================================================================= -->
+    <!-- TAB 1: Chat Playground (Neumorphic Conversational Canvas) -->
+    <!-- ======================================================================= -->
+    <div id="tab-content-chat" class="tab-panel flex-1 flex flex-col h-[calc(100vh-3.5rem)] relative overflow-hidden">
+      
+      <!-- Central Message Stream Container -->
+      <div id="chat-messages-container" class="flex-1 overflow-y-auto px-4 py-6 max-w-3xl mx-auto w-full space-y-6">
+        
+        <!-- Welcome Hero State (Tactile Extruded Cards) -->
+        <div id="chat-welcome-card" class="my-auto py-8 flex flex-col items-center justify-center text-center space-y-6">
+          
+          <div class="w-14 h-14 rounded-2xl neu-raised flex items-center justify-center shadow-[6px_6px_14px_#12141a,-6px_-6px_14px_#2c3342]">
+            <i data-lucide="sparkles" class="w-7 h-7 text-emerald-400"></i>
+          </div>
+
+          <div class="space-y-1.5 max-w-md">
+            <h2 class="text-xl font-bold text-white tracking-tight">How can I optimize your prompt today?</h2>
+            <p class="text-xs text-[#94a3b8]">
+              Fine-tuned semantic SLMs enrich prompts & TOON compresses structured data before dispatching to Ollama / LM Studio.
             </p>
           </div>
 
-          <!-- Downstream LLM Provider Selector -->
-          <div>
-            <label class="block text-xs font-medium text-slate-300 mb-1">
-              Stage 2: Downstream Larger Model
-            </label>
-            <div class="grid grid-cols-3 gap-1.5 mb-2">
-              <button type="button" onclick="setDownstreamProvider('ollama')" id="btn-provider-ollama" class="py-1 px-2 text-xs rounded border border-indigo-500/40 bg-indigo-500/20 text-indigo-200 font-medium text-center transition">
-                Ollama
-              </button>
-              <button type="button" onclick="setDownstreamProvider('lmstudio')" id="btn-provider-lmstudio" class="py-1 px-2 text-xs rounded border border-slate-700 bg-slate-900 text-slate-400 font-medium text-center hover:border-slate-600 transition">
-                LM Studio
-              </button>
-              <button type="button" onclick="setDownstreamProvider('none')" id="btn-provider-none" class="py-1 px-2 text-xs rounded border border-slate-700 bg-slate-900 text-slate-400 font-medium text-center hover:border-slate-600 transition">
-                None (Optimize Only)
-              </button>
-            </div>
+          <!-- 4 Starter Preset Cards (Tactile Soft Neumorphic Grid) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 w-full max-w-xl text-left pt-2">
             
-            <select id="select-downstream-model" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition">
-              <option value="llama3:latest">llama3:latest (Ollama 8B)</option>
-            </select>
-          </div>
-
-          <!-- Dual-Pathway Evaluation Mode Toggle -->
-          <div class="p-3.5 rounded-xl bg-gradient-to-r from-amber-500/10 via-slate-900/80 to-indigo-500/10 border border-amber-500/40 flex items-center justify-between shadow-md">
-            <div>
-              <div class="text-xs font-bold text-amber-300 flex items-center gap-1.5">
-                <i data-lucide="git-compare" class="w-4 h-4 text-amber-400"></i>
-                Dual-Pathway Evaluation (A/B)
+            <button onclick="loadSamplePreset('ecommerce_catalog')" class="starter-card group">
+              <div class="text-xs font-semibold text-white group-hover:text-emerald-400 transition flex items-center justify-between">
+                <span>📦 Orders & Inventory (TOON)</span>
+                <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-[#94a3b8] group-hover:text-emerald-400 transition"></i>
               </div>
-              <p class="text-[11px] text-slate-300 leading-tight mt-0.5">
-                Runs <strong class="text-white">1) Prompt &rarr; SLM &rarr; LLM</strong> vs <strong class="text-white">2) Prompt &rarr; LLM</strong> to compare latency & tokens.
+              <p class="text-[11px] text-[#94a3b8] mt-1.5 leading-snug">
+                Compress 5 tabular order records by 56.5% tokens and draft an executive shipping alert.
               </p>
-            </div>
-            <label class="relative inline-flex items-center cursor-pointer ml-2">
-              <input type="checkbox" id="toggle-compare-mode" checked class="sr-only peer">
-              <div class="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-500"></div>
-            </label>
-          </div>
-
-          <!-- TOON Structured Data Compression Toggle -->
-          <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-800 flex flex-col gap-2">
-            <div class="flex items-center justify-between">
-              <div>
-                <div class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
-                  <i data-lucide="database" class="w-3.5 h-3.5 text-cyan-400"></i>
-                  TOON Structured Data
-                </div>
-                <p class="text-[11px] text-slate-400 leading-tight">Compress tabular arrays/JSON by 30-60%</p>
-              </div>
-              <label class="relative inline-flex items-center cursor-pointer">
-                <input type="checkbox" id="toggle-use-toon" checked onchange="toggleToonDataEditor()" class="sr-only peer">
-                <div class="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-cyan-500"></div>
-              </label>
-            </div>
-
-            <!-- Optional JSON Data Editor -->
-            <div id="toon-editor-container" class="mt-1">
-              <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1">
-                <span>Structured JSON Payload:</span>
-                <button type="button" onclick="clearJsonData()" class="text-rose-400 hover:text-rose-300">Clear</button>
-              </div>
-              <textarea id="json-data-input" rows="4" placeholder='[{"id": 101, "item": "Keyboard", "price": 49.99}]' class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 font-mono text-[11px] text-slate-300 focus:outline-none focus:border-cyan-500 transition"></textarea>
-            </div>
-          </div>
-
-          <!-- Quick Preset Prompts -->
-          <div>
-            <label class="block text-xs font-medium text-slate-400 mb-1.5">Quick Evaluation Presets:</label>
-            <div class="flex flex-wrap gap-1.5">
-              <button onclick="loadSamplePreset('ecommerce_catalog')" class="text-[11px] px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
-                📦 Orders (TOON)
-              </button>
-              <button onclick="loadSamplePreset('server_telemetry')" class="text-[11px] px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
-                🖥️ Telemetry (TOON)
-              </button>
-              <button onclick="loadSamplePreset('vague_budget')" class="text-[11px] px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
-                ✈️ Travel Budget
-              </button>
-              <button onclick="loadSamplePreset('financial_amortization')" class="text-[11px] px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
-                📈 Amortization
-              </button>
-              <button onclick="loadSamplePreset('code_refactor')" class="text-[11px] px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
-                🐍 Code Refactor
-              </button>
-            </div>
-          </div>
-        </div>
-      </aside>
-
-      <!-- Right Chat Stream & Telemetry Container -->
-      <section class="flex-1 flex flex-col glass-panel rounded-2xl overflow-hidden min-h-[600px]">
-        
-        <!-- Chat Stream Header -->
-        <div class="px-5 py-3 border-b border-slate-800 flex items-center justify-between bg-slate-900/40">
-          <div class="flex items-center space-x-2">
-            <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
-            <span class="text-sm font-semibold text-slate-200">Interactive Pipeline Stream</span>
-          </div>
-          <div class="flex items-center space-x-2">
-            <button onclick="clearChatFeed()" class="text-xs text-slate-400 hover:text-rose-400 flex items-center gap-1 transition">
-              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-              Clear
             </button>
-          </div>
-        </div>
 
-        <!-- Chat Messages Container -->
-        <div id="chat-messages-container" class="flex-1 p-5 overflow-y-auto space-y-5">
-          
-          <!-- Welcome Hero Card -->
-          <div id="chat-welcome-card" class="p-6 rounded-2xl border border-dashed border-slate-800 bg-slate-900/30 text-center space-y-4">
-            <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 mx-auto flex items-center justify-center">
-              <i data-lucide="sparkles" class="w-6 h-6"></i>
-            </div>
-            <div class="max-w-md mx-auto">
-              <h3 class="text-base font-semibold text-slate-200">Dual-Stage Prompt Optimization & Evaluation</h3>
-              <p class="text-xs text-slate-400 mt-1">
-                Enter any natural language prompt below. First, your fine-tuned SLM enriches and compresses it (with TOON for structured data). Next, it dispatches to Ollama / LM Studio with comprehensive token and latency analytics!
+            <button onclick="loadSamplePreset('vague_budget')" class="starter-card group">
+              <div class="text-xs font-semibold text-white group-hover:text-emerald-400 transition flex items-center justify-between">
+                <span>✈️ Trip Budget Planning</span>
+                <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-[#94a3b8] group-hover:text-emerald-400 transition"></i>
+              </div>
+              <p class="text-[11px] text-[#94a3b8] mt-1.5 leading-snug">
+                Enrich vague prompts with accommodation, transport, and itemized cost constraints.
               </p>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-lg mx-auto text-left text-xs pt-2">
-              <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
-                <div class="font-medium text-cyan-400 flex items-center gap-1.5 mb-1">
-                  <i data-lucide="minimize-2" class="w-3.5 h-3.5"></i>
-                  TOON Engine
-                </div>
-                <p class="text-slate-400 text-[11px]">30%–60% token compression for tabular JSON data.</p>
+            </button>
+
+            <button onclick="loadSamplePreset('server_telemetry')" class="starter-card group">
+              <div class="text-xs font-semibold text-white group-hover:text-emerald-400 transition flex items-center justify-between">
+                <span>🖥️ Server Telemetry Array</span>
+                <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-[#94a3b8] group-hover:text-emerald-400 transition"></i>
               </div>
-              <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
-                <div class="font-medium text-purple-400 flex items-center gap-1.5 mb-1">
-                  <i data-lucide="brain" class="w-3.5 h-3.5"></i>
-                  Semantic SLMs
-                </div>
-                <p class="text-slate-400 text-[11px]">Flan-T5 & T5-Small rewrites with anticipatory reasoning.</p>
+              <p class="text-[11px] text-[#94a3b8] mt-1.5 leading-snug">
+                Convert sensor stream JSON to TOON format and summarize CPU/memory anomalies.
+              </p>
+            </button>
+
+            <button onclick="loadSamplePreset('code_refactor')" class="starter-card group">
+              <div class="text-xs font-semibold text-white group-hover:text-emerald-400 transition flex items-center justify-between">
+                <span>🐍 Python Code Refactoring</span>
+                <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-[#94a3b8] group-hover:text-emerald-400 transition"></i>
               </div>
-              <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
-                <div class="font-medium text-emerald-400 flex items-center gap-1.5 mb-1">
-                  <i data-lucide="activity" class="w-3.5 h-3.5"></i>
-                  LLM Dispatch
-                </div>
-                <p class="text-slate-400 text-[11px]">Evaluates response quality, speed, and tokens on Ollama.</p>
-              </div>
-            </div>
+              <p class="text-[11px] text-[#94a3b8] mt-1.5 leading-snug">
+                Anticipate performance edge cases, type hints, and asymptotic complexity in one prompt.
+              </p>
+            </button>
+
           </div>
 
         </div>
 
-        <!-- Prompt Input Bar -->
-        <div class="p-4 border-t border-slate-800 bg-slate-900/80 backdrop-blur">
-          <form onsubmit="handleChatSubmit(event)" class="relative flex flex-col gap-2">
-            <div class="relative flex items-center">
+      </div>
+
+      <!-- Docked Floating Input Bar (Neumorphic Extruded Capsule) -->
+      <div class="sticky bottom-0 bg-gradient-to-t from-[#1e222b] via-[#1e222b] to-transparent pt-3 pb-5 px-4 flex-shrink-0 z-30">
+        <div class="max-w-3xl mx-auto w-full">
+          
+          <!-- Attached Structured Data Pill -->
+          <div id="attached-toon-pill" class="hidden mb-2.5 items-center justify-between px-3.5 py-1.5 rounded-xl neu-sunken-sm text-xs text-cyan-300">
+            <span class="flex items-center gap-1.5 font-medium">
+              <i data-lucide="database" class="w-3.5 h-3.5 text-cyan-400"></i>
+              <span>Structured Data Attached (<span id="attached-toon-count">0 items</span>)</span>
+            </span>
+            <div class="flex items-center space-x-2">
+              <button type="button" onclick="openToonModal()" class="text-[11px] text-cyan-400 hover:underline">Edit</button>
+              <button type="button" onclick="clearJsonData()" class="text-[11px] text-[#94a3b8] hover:text-rose-400">Remove</button>
+            </div>
+          </div>
+
+          <!-- Floating Neumorphic Capsule -->
+          <form onsubmit="handleChatSubmit(event)" class="chat-input-pill flex flex-col p-3">
+            <!-- Sunken Textarea Well -->
+            <div class="chat-textarea-well p-2.5 mb-1.5">
               <textarea 
                 id="prompt-input-text" 
-                rows="2" 
-                placeholder="Enter your prompt here... (e.g. 'Tell me how to make a budget for a trip' or include ```json blocks)"
-                class="w-full bg-slate-950/80 border border-slate-700 rounded-xl px-4 py-2.5 pr-24 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition resize-none"></textarea>
+                rows="1" 
+                oninput="handlePromptInput(this)"
+                onkeydown="handlePromptKeyDown(event)"
+                placeholder="Ask anything, or enter a prompt to optimize..." 
+                class="w-full bg-transparent text-sm text-[#f1f5f9] placeholder-[#64748b] focus:outline-none resize-none max-h-48 leading-relaxed shadow-none !border-none !bg-transparent"></textarea>
+            </div>
+
+            <!-- Bottom Tool Row inside Capsule -->
+            <div class="flex items-center justify-between pt-1 px-1">
               
-              <div class="absolute right-2 flex items-center space-x-1.5">
+              <!-- Left Action Icons -->
+              <div class="flex items-center space-x-2 text-xs text-[#94a3b8]">
+                
+                <!-- TOON Structured Data Button -->
+                <button type="button" onclick="openToonModal()" class="neu-btn px-2.5 py-1 text-[11px] flex items-center gap-1.5 text-cyan-300" title="Attach Structured Data / JSON">
+                  <i data-lucide="braces" class="w-3.5 h-3.5 text-cyan-400"></i>
+                  <span class="hidden sm:inline">TOON Data</span>
+                </button>
+
+                <!-- Presets Quick Popover -->
+                <button type="button" onclick="loadSamplePreset('ecommerce_catalog')" class="neu-btn px-2.5 py-1 text-[11px] flex items-center gap-1.5 text-amber-300" title="Load Sample Preset">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i>
+                  <span class="hidden sm:inline">Sample Preset</span>
+                </button>
+
+                <span id="char-count-text" class="text-[10px] text-[#64748b] pl-1 font-mono">0 chars</span>
+              </div>
+
+              <!-- Right: Tactile Neumorphic Send Button -->
+              <div class="flex items-center space-x-2">
                 <button 
                   type="submit" 
-                  id="btn-send-prompt"
-                  class="px-4 py-2 rounded-lg bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-xs font-semibold shadow-md shadow-indigo-600/30 flex items-center gap-1.5 transition disabled:opacity-50">
-                  <span>Send</span>
-                  <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                  id="btn-send-prompt" 
+                  disabled
+                  class="btn-send-chatgpt"
+                  title="Send Prompt (Enter)">
+                  <i data-lucide="arrow-up" class="w-4 h-4"></i>
                 </button>
               </div>
-            </div>
 
-            <!-- Hint footer -->
-            <div class="flex items-center justify-between text-[11px] text-slate-500 px-1">
-              <span>Shift + Enter for new line. Embed <code class="text-indigo-400">```json</code> blocks directly in text to auto-convert to TOON.</span>
-              <span id="char-count-text">0 chars</span>
             </div>
           </form>
-        </div>
 
-      </section>
+          <!-- Disclaimer Text below Input -->
+          <p class="text-center text-[11px] text-[#64748b] mt-2">
+            SLM Prompt Optimizer enriches context & compresses data via TOON before dispatching to Ollama / LM Studio.
+          </p>
+
+        </div>
+      </div>
+
     </div>
 
     <!-- ======================================================================= -->
     <!-- TAB 2: Multi-SLM Head-to-Head Arena -->
     <!-- ======================================================================= -->
-    <div id="tab-content-arena" class="tab-panel hidden flex-1 flex flex-col gap-6">
+    <div id="tab-content-arena" class="tab-panel hidden flex-1 overflow-y-auto p-4 sm:p-6 max-w-5xl mx-auto w-full space-y-6">
       
-      <!-- Arena Setup Card -->
-      <div class="glass-panel rounded-2xl p-6 flex flex-col gap-4">
-        <div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-base font-bold text-slate-100 flex items-center gap-2">
-              <i data-lucide="swords" class="w-5 h-5 text-amber-400"></i>
-              Multi-SLM Head-to-Head Arena Tournament
-            </h2>
-            <p class="text-xs text-slate-400">
-              Submit a single prompt to evaluate all trained models simultaneously. Compare rewriting quality, token compression, and GPU latency side-by-side!
-            </p>
-          </div>
-          <button onclick="loadArenaPreset('vague_budget')" class="text-xs text-amber-400 hover:text-amber-300 font-medium underline">
-            Load Sample Prompt
-          </button>
+      <div class="flex items-center justify-between border-b border-[#12141a] pb-4">
+        <div>
+          <h2 class="text-lg font-bold text-white flex items-center gap-2">
+            <i data-lucide="swords" class="w-5 h-5 text-amber-400"></i>
+            Multi-SLM Head-to-Head Arena Tournament
+          </h2>
+          <p class="text-xs text-[#94a3b8] mt-0.5">
+            Evaluate one prompt simultaneously across all 4 fine-tuned models on NVIDIA RTX 4070.
+          </p>
+        </div>
+        <button onclick="loadArenaPreset('vague_budget')" class="neu-btn px-3 py-1 text-xs text-amber-400">
+          Load Sample Prompt
+        </button>
+      </div>
+
+      <!-- Arena Input Panel -->
+      <div class="neu-raised p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-[#94a3b8] mb-1.5">Test Prompt for Tournament:</label>
+          <textarea id="arena-prompt-input" rows="3" placeholder="Enter prompt to evaluate across all trained models..." class="w-full rounded-xl p-3 text-sm text-white focus:outline-none resize-none"></textarea>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <!-- Arena Prompt Input -->
-          <div class="lg:col-span-2">
-            <label class="block text-xs font-medium text-slate-300 mb-1">Test Prompt for Arena Comparison:</label>
-            <textarea id="arena-prompt-input" rows="3" placeholder="Enter prompt to evaluate across all trained models..." class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-sm text-slate-200 focus:outline-none focus:border-amber-500 transition"></textarea>
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-2">
+          <div class="flex flex-wrap items-center gap-3 text-xs text-[#f1f5f9]">
+            <span class="text-[#64748b] text-[11px] uppercase font-semibold">Active Models:</span>
+            <label class="flex items-center space-x-1.5 cursor-pointer">
+              <input type="checkbox" checked value="flan_adamw" class="arena-model-cb rounded text-emerald-500 focus:ring-0">
+              <span>Flan-T5 (AdamW)</span>
+            </label>
+            <label class="flex items-center space-x-1.5 cursor-pointer">
+              <input type="checkbox" checked value="flan_adafactor" class="arena-model-cb rounded text-emerald-500 focus:ring-0">
+              <span>Flan-T5 (Adafactor)</span>
+            </label>
+            <label class="flex items-center space-x-1.5 cursor-pointer">
+              <input type="checkbox" checked value="t5_adafactor" class="arena-model-cb rounded text-emerald-500 focus:ring-0">
+              <span>T5-Small (Adafactor)</span>
+            </label>
+            <label class="flex items-center space-x-1.5 cursor-pointer">
+              <input type="checkbox" checked value="t5_adamw" class="arena-model-cb rounded text-emerald-500 focus:ring-0">
+              <span>T5-Small (AdamW)</span>
+            </label>
           </div>
 
-          <!-- Model Checklist -->
-          <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-800 flex flex-col gap-2">
-            <span class="text-xs font-semibold text-slate-300">Models in Tournament:</span>
-            <div class="space-y-1.5 text-xs text-slate-300">
-              <label class="flex items-center space-x-2 cursor-pointer">
-                <input type="checkbox" checked value="flan_adamw" class="arena-model-cb rounded text-amber-500 focus:ring-0">
-                <span>Flan-T5-Base (AdamW) - 248M</span>
-              </label>
-              <label class="flex items-center space-x-2 cursor-pointer">
-                <input type="checkbox" checked value="flan_adafactor" class="arena-model-cb rounded text-amber-500 focus:ring-0">
-                <span>Flan-T5-Base (Adafactor) - 248M</span>
-              </label>
-              <label class="flex items-center space-x-2 cursor-pointer">
-                <input type="checkbox" checked value="t5_adafactor" class="arena-model-cb rounded text-amber-500 focus:ring-0">
-                <span>T5-Small(Adafactor) - 60.5M</span>
-              </label>
-              <label class="flex items-center space-x-2 cursor-pointer">
-                <input type="checkbox" checked value="t5_adamw" class="arena-model-cb rounded text-amber-500 focus:ring-0">
-                <span>T5-Small(AdamW) - 60.5M</span>
-              </label>
-            </div>
-            
-            <button onclick="runArenaTournament()" id="btn-run-arena" class="mt-2 w-full py-2 rounded-lg bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white text-xs font-semibold shadow-md shadow-amber-600/20 flex items-center justify-center gap-1.5 transition">
-              <i data-lucide="play" class="w-3.5 h-3.5"></i>
-              <span>Run Arena Tournament</span>
-            </button>
-          </div>
+          <button onclick="runArenaTournament()" id="btn-run-arena" class="neu-btn-primary px-5 py-2 rounded-xl text-xs flex items-center gap-1.5 transition">
+            <i data-lucide="play" class="w-3.5 h-3.5"></i>
+            <span>Run Arena</span>
+          </button>
         </div>
       </div>
 
-      <!-- Arena Results Leaderboard Grid -->
+      <!-- Arena Results Leaderboard -->
       <div id="arena-results-container" class="space-y-4">
-        <!-- Rendered dynamically by app.js -->
-        <div class="text-center py-12 text-slate-500 text-xs italic">
-          Click "Run Arena Tournament" to test your prompt across all models simultaneously.
+        <div class="text-center py-16 text-[#64748b] text-xs italic">
+          Click "Run Arena" to test your prompt across all fine-tuned models side-by-side.
         </div>
       </div>
 
@@ -406,246 +479,228 @@
     <!-- ======================================================================= -->
     <!-- TAB 3: Evaluation & Performance Dashboard -->
     <!-- ======================================================================= -->
-    <div id="tab-content-dashboard" class="tab-panel hidden flex-1 flex flex-col gap-6">
+    <div id="tab-content-dashboard" class="tab-panel hidden flex-1 overflow-y-auto p-4 sm:p-6 max-w-6xl mx-auto w-full space-y-6">
       
       <!-- Dashboard Header with Mode Switcher -->
-      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 glass-panel p-4 rounded-2xl border border-slate-800">
+      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-[#12141a] pb-4">
         <div>
-          <h2 class="text-base font-bold text-white flex items-center gap-2">
+          <h2 class="text-lg font-bold text-white flex items-center gap-2">
             <i data-lucide="bar-chart-3" class="w-5 h-5 text-indigo-400"></i>
-            Dual-Pathway Evaluation & Analytics Hub
+            Evaluation & Analytics Dashboard
           </h2>
-          <p class="text-xs text-slate-400 mt-0.5">
-            Empirical comparison of <strong class="text-white">Pathway 1: Prompt &rarr; SLM &rarr; LLM</strong> (all 4 fine-tuned SLMs) vs <strong class="text-white">Pathway 2: Prompt &rarr; LLM</strong> on <span class="font-mono text-indigo-300">Datasets/test.jsonl</span> (13,338 samples).
+          <p class="text-xs text-[#94a3b8] mt-0.5">
+            Empirical telemetry comparing <strong class="text-white">Pathway 1 (SLM &rarr; LLM)</strong> vs <strong class="text-white">Pathway 2 (Direct LLM)</strong>.
           </p>
         </div>
-        <div class="flex items-center gap-2 bg-slate-900/90 p-1 rounded-xl border border-slate-800 text-xs font-semibold">
-          <button id="btn-mode-benchmark" onclick="switchDashboardMode('benchmark')" class="px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5 bg-indigo-600 text-white shadow-sm">
+        <div class="flex items-center gap-1.5 p-1 rounded-xl neu-sunken text-xs font-semibold">
+          <button id="btn-mode-benchmark" onclick="switchDashboardMode('benchmark')" class="px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5 bg-indigo-600 text-white shadow-[2px_2px_5px_#12141a]">
             <i data-lucide="database" class="w-3.5 h-3.5"></i>
             <span>Test Benchmark (13,338)</span>
           </button>
-          <button id="btn-mode-live" onclick="switchDashboardMode('live')" class="px-3.5 py-1.5 rounded-lg text-slate-400 hover:text-slate-200 transition flex items-center gap-1.5">
+          <button id="btn-mode-live" onclick="switchDashboardMode('live')" class="px-3.5 py-1.5 rounded-lg text-[#94a3b8] hover:text-white transition flex items-center gap-1.5">
             <i data-lucide="activity" class="w-3.5 h-3.5"></i>
             <span>Live Session</span>
           </button>
         </div>
       </div>
 
-      <!-- Top Metrics Summary Cards -->
-      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-        <!-- Total Queries / Samples -->
-        <div class="glass-card rounded-2xl p-4 border border-slate-800">
-          <div id="kpi-title-evals" class="text-xs font-medium text-slate-400">Total Samples</div>
-          <div id="kpi-total-evals" class="text-2xl font-bold font-mono text-white mt-1">13,338</div>
-          <div id="kpi-sub-evals" class="text-[10px] text-indigo-400 mt-1">Held-Out Test Set</div>
+      <!-- Top Metrics Summary Cards (Tactile Raised Scorecards) -->
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
+        <!-- Total Evals -->
+        <div class="neu-raised-sm p-4 rounded-2xl">
+          <div id="kpi-title-evals" class="text-xs text-[#94a3b8]">Total Samples</div>
+          <div id="kpi-total-evals" class="text-2xl font-bold font-mono text-white mt-1">0</div>
+          <div id="kpi-sub-evals" class="text-[10px] text-indigo-400 mt-1">Live Runs</div>
         </div>
 
-        <!-- Avg / Max Token Reduction -->
-        <div class="glass-card rounded-2xl p-4 border border-slate-800">
-          <div id="kpi-title-reduction" class="text-xs font-medium text-slate-400">Top Token Reduction</div>
-          <div id="kpi-avg-reduction" class="text-2xl font-bold font-mono text-emerald-400 mt-1">71.5%</div>
-          <div id="kpi-sub-reduction" class="text-[10px] text-emerald-400/80 mt-1">Flan-T5 Adafactor</div>
+        <!-- Token Reduction -->
+        <div class="neu-raised-sm p-4 rounded-2xl">
+          <div id="kpi-title-reduction" class="text-xs text-[#94a3b8]">Token Reduction</div>
+          <div id="kpi-avg-reduction" class="text-2xl font-bold font-mono text-emerald-400 mt-1">0.0%</div>
+          <div id="kpi-sub-reduction" class="text-[10px] text-emerald-400/80 mt-1">Prompt Context Delta</div>
         </div>
 
-        <!-- SLM Win Rate -->
-        <div class="glass-card rounded-2xl p-4 border border-slate-800">
-          <div id="kpi-title-winrate" class="text-xs font-medium text-slate-400">Tournament Win Rate</div>
-          <div id="kpi-win-rate" class="text-2xl font-bold font-mono text-purple-400 mt-1">84.3%</div>
-          <div id="kpi-sub-winrate" class="text-[10px] text-purple-400/80 mt-1">11,246 Wins (Adafactor)</div>
+        <!-- Win Rate -->
+        <div class="neu-raised-sm p-4 rounded-2xl">
+          <div id="kpi-title-winrate" class="text-xs text-[#94a3b8]">SLM Win Rate</div>
+          <div id="kpi-win-rate" class="text-2xl font-bold font-mono text-purple-400 mt-1">--</div>
+          <div id="kpi-sub-winrate" class="text-[10px] text-purple-400/80 mt-1">Faster / More Concise</div>
         </div>
 
         <!-- Avg SLM Latency -->
-        <div class="glass-card rounded-2xl p-4 border border-slate-800">
-          <div id="kpi-title-latency" class="text-xs font-medium text-slate-400">Fastest SLM Latency</div>
-          <div id="kpi-t5-latency" class="text-2xl font-bold font-mono text-cyan-400 mt-1">13.4 ms</div>
-          <div id="kpi-sub-latency" class="text-[10px] text-cyan-400/80 mt-1">T5-Small(Adafactor) GPU</div>
+        <div class="neu-raised-sm p-4 rounded-2xl">
+          <div id="kpi-title-latency" class="text-xs text-[#94a3b8]">Avg SLM Latency</div>
+          <div id="kpi-t5-latency" class="text-2xl font-bold font-mono text-cyan-400 mt-1">--</div>
+          <div id="kpi-sub-latency" class="text-[10px] text-cyan-400/80 mt-1">RTX 4070 Overhead</div>
         </div>
 
-        <!-- Tokens Saved / TOON -->
-        <div class="glass-card rounded-2xl p-4 border border-slate-800">
-          <div id="kpi-title-tokens" class="text-xs font-medium text-slate-400">Total Tokens Saved</div>
-          <div id="kpi-toon-savings" class="text-2xl font-bold font-mono text-amber-400 mt-1">983,970</div>
-          <div id="kpi-sub-tokens" class="text-[10px] text-amber-400/80 mt-1">Across 13,338 Queries</div>
+        <!-- TOON Savings -->
+        <div class="neu-raised-sm p-4 rounded-2xl">
+          <div id="kpi-title-tokens" class="text-xs text-[#94a3b8]">Tokens Saved</div>
+          <div id="kpi-toon-savings" class="text-2xl font-bold font-mono text-amber-400 mt-1">0</div>
+          <div id="kpi-sub-tokens" class="text-[10px] text-amber-400/80 mt-1">Context Saved</div>
         </div>
 
         <!-- Cost Saved -->
-        <div class="glass-card rounded-2xl p-4 border border-slate-800">
-          <div id="kpi-title-cost" class="text-xs font-medium text-slate-400">Est. API Cost Saved</div>
-          <div id="kpi-cost-saved" class="text-2xl font-bold font-mono text-white mt-1">$0.1476</div>
-          <div id="kpi-sub-cost" class="text-[10px] text-slate-400 mt-1">$1,107 / 100M Tokens</div>
+        <div class="neu-raised-sm p-4 rounded-2xl">
+          <div id="kpi-title-cost" class="text-xs text-[#94a3b8]">Cost Saved</div>
+          <div id="kpi-cost-saved" class="text-2xl font-bold font-mono text-white mt-1">$0.0000</div>
+          <div id="kpi-sub-cost" class="text-[10px] text-[#94a3b8] mt-1">@ $0.15/1M Tokens</div>
         </div>
       </div>
 
       <!-- Dual-Pathway 5-Way Comparison Grid -->
-      <div class="glass-panel rounded-2xl p-5 flex flex-col gap-4">
-        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-slate-800/80 pb-3">
-          <div>
-            <h3 class="text-sm font-bold text-slate-200 flex items-center gap-2">
-              <i data-lucide="git-compare" class="w-4 h-4 text-amber-400"></i>
-              Dual-Pathway Architecture: (1) Prompt &rarr; SLM &rarr; LLM (All 4 SLMs) vs (2) Prompt &rarr; LLM Direct
-            </h3>
-            <p class="text-xs text-slate-400">
-              Evaluated across all 13,338 held-out prompts in <span class="font-mono text-slate-300">Datasets/test.jsonl</span> on NVIDIA GeForce RTX 4070.
-            </p>
-          </div>
-          <div class="flex items-center gap-2">
-            <span class="text-[11px] font-mono px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
-              LLM Prefill Rate: &tau; = 2.0 ms/token
-            </span>
-          </div>
+      <div class="neu-raised p-5 space-y-4">
+        <div class="flex items-center justify-between border-b border-[#2c3342]/40 pb-3">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2">
+            <i data-lucide="git-compare" class="w-4 h-4 text-amber-400"></i>
+            Dual-Pathway Architecture Overview
+          </h3>
+          <span class="neu-pill-badge text-[11px] font-mono text-[#94a3b8]">Prefill: 2.0 ms/tok</span>
         </div>
-
-        <!-- 5-Card Pathway Comparison Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3" id="pathways-comparison-cards">
-          <!-- Populated dynamically by app.js with baseline and 4 SLMs -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3.5" id="pathways-comparison-cards">
+          <!-- Populated dynamically by app.js -->
         </div>
       </div>
 
-      <!-- Live / Benchmark Interactive Charts Row 1 -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <!-- Chart 1: Dual-Pathway Latency Comparison -->
-        <div class="glass-panel rounded-2xl p-5 flex flex-col">
-          <div class="flex items-center justify-between mb-4">
-            <h3 id="chart-win-rate-title" class="text-sm font-bold text-slate-200 flex items-center gap-2">
-              <i data-lucide="zap" class="w-4 h-4 text-amber-400"></i>
-              Dual-Pathway End-to-End Latency: Direct LLM vs SLM+LLM
+      <!-- Charts Row 1 -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="neu-raised p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-3.5">
+            <h3 id="chart-win-rate-title" class="text-xs font-bold text-white flex items-center gap-2">
+              <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-400"></i>
+              Dual-Pathway Latency (ms)
             </h3>
-            <span id="chart-win-rate-badge" class="text-xs font-mono text-slate-400">13,338 Samples (ms)</span>
+            <span id="chart-win-rate-badge" class="neu-pill-badge text-[10px] font-mono text-[#94a3b8]">Direct vs SLM+LLM</span>
           </div>
-          <div class="h-64 relative flex items-center justify-center">
+          <div class="h-60 relative flex items-center justify-center">
             <canvas id="chart-win-rate"></canvas>
           </div>
         </div>
 
-        <!-- Chart 2: Prompt Token Reduction (%) per Run / Model -->
-        <div class="glass-panel rounded-2xl p-5 flex flex-col">
-          <div class="flex items-center justify-between mb-4">
-            <h3 id="chart-latency-title" class="text-sm font-bold text-slate-200 flex items-center gap-2">
-              <i data-lucide="bar-chart-2" class="w-4 h-4 text-emerald-400"></i>
-              Prompt Token Reduction (%) Across Models
+        <div class="neu-raised p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-3.5">
+            <h3 id="chart-latency-title" class="text-xs font-bold text-white flex items-center gap-2">
+              <i data-lucide="bar-chart-2" class="w-3.5 h-3.5 text-emerald-400"></i>
+              Prompt Token Reduction (%)
             </h3>
-            <span id="chart-latency-badge" class="text-xs font-mono text-slate-400">Test Set %</span>
+            <span id="chart-latency-badge" class="neu-pill-badge text-[10px] font-mono text-[#94a3b8]">Delta</span>
           </div>
-          <div class="h-64 relative flex items-center justify-center">
+          <div class="h-60 relative flex items-center justify-center">
             <canvas id="chart-latency"></canvas>
           </div>
         </div>
       </div>
 
-      <!-- Live / Benchmark Interactive Charts Row 2 -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <!-- Chart 3: Cumulative Context Tokens Processed: Direct Baseline vs 4 SLMs -->
-        <div class="glass-panel rounded-2xl p-5 flex flex-col">
-          <div class="flex items-center justify-between mb-4">
-            <h3 id="chart-toon-title" class="text-sm font-bold text-slate-200 flex items-center gap-2">
-              <i data-lucide="trending-up" class="w-4 h-4 text-cyan-400"></i>
-              Total Context Tokens Processed: Direct Baseline vs 4 SLMs
+      <!-- Charts Row 2 -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="neu-raised p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-3.5">
+            <h3 id="chart-toon-title" class="text-xs font-bold text-white flex items-center gap-2">
+              <i data-lucide="trending-up" class="w-3.5 h-3.5 text-cyan-400"></i>
+              Cumulative Tokens Saved
             </h3>
-            <span id="chart-toon-badge" class="text-xs font-mono text-slate-400">13,338 Samples</span>
+            <span id="chart-toon-badge" class="neu-pill-badge text-[10px] font-mono text-[#94a3b8]">Session Total</span>
           </div>
-          <div class="h-64 relative flex items-center justify-center">
+          <div class="h-60 relative flex items-center justify-center">
             <canvas id="chart-toon"></canvas>
           </div>
         </div>
 
-        <!-- Chart 4: Standalone SLM Inference Latency by Model -->
-        <div class="glass-panel rounded-2xl p-5 flex flex-col">
-          <div class="flex items-center justify-between mb-4">
-            <h3 id="chart-loss-title" class="text-sm font-bold text-slate-200 flex items-center gap-2">
-              <i data-lucide="cpu" class="w-4 h-4 text-purple-400"></i>
-              Standalone SLM Inference Overhead by Model
+        <div class="neu-raised p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-3.5">
+            <h3 id="chart-loss-title" class="text-xs font-bold text-white flex items-center gap-2">
+              <i data-lucide="cpu" class="w-3.5 h-3.5 text-purple-400"></i>
+              Average SLM Latency by Model
             </h3>
-            <span id="chart-loss-badge" class="text-xs font-mono text-slate-400">RTX 4070 (ms)</span>
+            <span id="chart-loss-badge" class="neu-pill-badge text-[10px] font-mono text-[#94a3b8]">RTX 4070 (ms)</span>
           </div>
-          <div class="h-64 relative flex items-center justify-center">
+          <div class="h-60 relative flex items-center justify-center">
             <canvas id="chart-loss"></canvas>
           </div>
         </div>
       </div>
 
-      <!-- Dual-Pathway Evaluation History Table (Live Session Runs) -->
-      <div id="section-live-history" class="glass-panel rounded-2xl p-5 flex flex-col gap-4">
-        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <!-- Live Dual-Pathway Telemetry Table -->
+      <div id="section-live-history" class="neu-raised p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
           <div>
-            <h3 class="text-sm font-bold text-amber-300 flex items-center gap-2">
-              <i data-lucide="activity" class="w-4 h-4 text-amber-400"></i>
-              Live Dual-Pathway Telemetry: (1) Prompt &rarr; SLM &rarr; LLM vs (2) Prompt &rarr; LLM
+            <h3 class="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+              <i data-lucide="activity" class="w-3.5 h-3.5 text-amber-400"></i>
+              Live Dual-Pathway Evaluation History
             </h3>
-            <p class="text-xs text-slate-400">Real-time side-by-side telemetry for user queries evaluated in the Chat Playground.</p>
+            <p class="text-[11px] text-[#94a3b8]">Real-time per-query telemetry for user sessions.</p>
           </div>
-          <div class="flex items-center space-x-2">
-            <button onclick="resetAnalytics()" class="px-3 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 text-xs font-semibold flex items-center gap-1.5 transition">
-              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-              <span>Reset Live Session</span>
+          <div class="flex items-center space-x-2.5">
+            <button onclick="resetAnalytics()" class="neu-btn px-3 py-1.5 text-xs text-rose-300 font-medium flex items-center gap-1 transition">
+              <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+              <span>Reset</span>
             </button>
-            <a href="/api/metrics/export-csv" target="_blank" class="px-3 py-1.5 rounded-lg bg-emerald-600/30 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/30 text-xs font-semibold flex items-center gap-1.5 transition">
-              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <a href="/api/metrics/export-csv" target="_blank" class="neu-btn px-3 py-1.5 text-xs text-emerald-300 font-medium flex items-center gap-1 transition">
+              <i data-lucide="download" class="w-3 h-3"></i>
               <span>Export CSV</span>
             </a>
           </div>
         </div>
 
-        <div class="overflow-x-auto border border-slate-800 rounded-xl max-h-72 overflow-y-auto">
-          <table class="w-full text-left text-xs text-slate-300">
-            <thead class="bg-slate-900/90 sticky top-0 border-b border-slate-800 text-slate-400 font-mono uppercase text-[10px]">
+        <div class="neu-sunken p-1 max-h-72 overflow-y-auto">
+          <table class="w-full text-left text-xs text-[#f1f5f9]">
+            <thead class="bg-[#181b22] sticky top-0 border-b border-[#2c3342]/40 text-[#94a3b8] font-mono uppercase text-[10px]">
               <tr>
-                <th class="p-3">Prompt Snippet</th>
-                <th class="p-3">SLM Model</th>
-                <th class="p-3">LLM Model</th>
-                <th class="p-3 text-right">SLM Latency</th>
-                <th class="p-3 text-right">Direct LLM</th>
-                <th class="p-3 text-right">Opt LLM</th>
-                <th class="p-3 text-right">Time Saved</th>
-                <th class="p-3 text-right">Tokens Diff</th>
-                <th class="p-3 text-center">Faster</th>
+                <th class="p-2.5">Prompt Snippet</th>
+                <th class="p-2.5">SLM Model</th>
+                <th class="p-2.5">LLM Model</th>
+                <th class="p-2.5 text-right">SLM Latency</th>
+                <th class="p-2.5 text-right">Direct LLM</th>
+                <th class="p-2.5 text-right">Opt LLM</th>
+                <th class="p-2.5 text-right">Time Saved</th>
+                <th class="p-2.5 text-right">Tokens Diff</th>
+                <th class="p-2.5 text-center">Faster</th>
               </tr>
             </thead>
-            <tbody id="dual-pathway-history-body" class="divide-y divide-slate-800/60 font-sans">
+            <tbody id="dual-pathway-history-body" class="divide-y divide-[#2c3342]/30 font-sans">
               <!-- Rendered dynamically -->
             </tbody>
           </table>
         </div>
       </div>
 
-      <!-- Empirical Benchmark Explorer Table (13,338 Samples Test Set) -->
-      <div class="glass-panel rounded-2xl p-5 flex flex-col gap-4">
+      <!-- Empirical Benchmark Explorer -->
+      <div class="neu-raised p-5 space-y-4">
         <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div>
-            <h3 class="text-sm font-bold text-slate-200 flex items-center gap-2">
-              <i data-lucide="database" class="w-4 h-4 text-indigo-400"></i>
-              Empirical Benchmark Explorer (13,338 Samples Test Set)
+            <h3 class="text-xs font-bold text-white flex items-center gap-1.5">
+              <i data-lucide="database" class="w-3.5 h-3.5 text-indigo-400"></i>
+              Empirical Benchmark Explorer (13,338 Samples)
             </h3>
-            <p class="text-xs text-slate-400">Search test set prompts, compare outputs from all 4 SLMs against direct prompt baseline, and test live in chat.</p>
+            <p class="text-[11px] text-[#94a3b8]">Search held-out test set prompts and inspect model outputs.</p>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <!-- Model Filter Selector Tabs -->
-            <div class="flex items-center bg-slate-900 rounded-lg p-1 border border-slate-800 text-xs" id="benchmark-model-tabs">
-              <button onclick="selectBenchmarkModel('all')" class="px-2.5 py-1 rounded-md bg-indigo-600 text-white font-medium" data-model="all">All 4 SLMs</button>
-              <button onclick="selectBenchmarkModel('flan_adafactor')" class="px-2.5 py-1 rounded-md text-slate-400 hover:text-white" data-model="flan_adafactor">Flan-Adafactor</button>
-              <button onclick="selectBenchmarkModel('flan_adamw')" class="px-2.5 py-1 rounded-md text-slate-400 hover:text-white" data-model="flan_adamw">Flan-AdamW</button>
-              <button onclick="selectBenchmarkModel('t5_adafactor')" class="px-2.5 py-1 rounded-md text-slate-400 hover:text-white" data-model="t5_adafactor">T5-Adafactor</button>
-              <button onclick="selectBenchmarkModel('t5_adamw')" class="px-2.5 py-1 rounded-md text-slate-400 hover:text-white" data-model="t5_adamw">T5-AdamW</button>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="flex items-center neu-sunken p-1 text-[11px]" id="benchmark-model-tabs">
+              <button onclick="selectBenchmarkModel('all')" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-medium shadow-[2px_2px_4px_#12141a]" data-model="all">All 4</button>
+              <button onclick="selectBenchmarkModel('flan_adafactor')" class="px-2.5 py-1 rounded-lg text-[#94a3b8] hover:text-white" data-model="flan_adafactor">Flan-Ada</button>
+              <button onclick="selectBenchmarkModel('flan_adamw')" class="px-2.5 py-1 rounded-lg text-[#94a3b8] hover:text-white" data-model="flan_adamw">Flan-AdamW</button>
+              <button onclick="selectBenchmarkModel('t5_adafactor')" class="px-2.5 py-1 rounded-lg text-[#94a3b8] hover:text-white" data-model="t5_adafactor">T5-Ada</button>
+              <button onclick="selectBenchmarkModel('t5_adamw')" class="px-2.5 py-1 rounded-lg text-[#94a3b8] hover:text-white" data-model="t5_adamw">T5-AdamW</button>
             </div>
-            <input type="text" id="benchmark-search-input" oninput="filterBenchmarkTable()" placeholder="Search prompt keywords..." class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 w-full sm:w-56">
+            <input type="text" id="benchmark-search-input" oninput="filterBenchmarkTable()" placeholder="Search prompts..." class="rounded-xl px-3 py-1.5 text-xs text-white w-48">
           </div>
         </div>
 
-        <!-- Table Container -->
-        <div class="overflow-x-auto border border-slate-800 rounded-xl max-h-96 overflow-y-auto">
-          <table class="w-full text-left text-xs text-slate-300">
-            <thead class="bg-slate-900/80 sticky top-0 border-b border-slate-800 text-slate-400 font-mono uppercase text-[10px]" id="benchmark-table-head">
-              <!-- Dynamically rendered based on active model selection -->
+        <div class="neu-sunken p-1 max-h-80 overflow-y-auto">
+          <table class="w-full text-left text-xs text-[#f1f5f9]">
+            <thead class="bg-[#181b22] sticky top-0 border-b border-[#2c3342]/40 text-[#94a3b8] font-mono uppercase text-[10px]" id="benchmark-table-head">
               <tr>
-                <th class="p-3">#</th>
-                <th class="p-3">Raw User Prompt (Direct Baseline)</th>
-                <th class="p-3">Flan-T5 Adafactor</th>
-                <th class="p-3">Flan-T5 AdamW</th>
-                <th class="p-3">T5-Small(Adafactor)</th>
-                <th class="p-3">T5-Small(AdamW)</th>
-                <th class="p-3 text-center">Action</th>
+                <th class="p-2.5">#</th>
+                <th class="p-2.5">Raw User Prompt</th>
+                <th class="p-2.5">Flan-Adafactor</th>
+                <th class="p-2.5">Flan-AdamW</th>
+                <th class="p-2.5">T5-Adafactor</th>
+                <th class="p-2.5">T5-AdamW</th>
+                <th class="p-2.5 text-center">Action</th>
               </tr>
             </thead>
-            <tbody id="benchmark-table-body" class="divide-y divide-slate-800/60 font-sans">
+            <tbody id="benchmark-table-body" class="divide-y divide-[#2c3342]/30 font-sans">
               <!-- Rendered dynamically -->
             </tbody>
           </table>
@@ -655,55 +710,22 @@
     </div>
 
     <!-- ======================================================================= -->
-    <!-- TAB 4: Model Registry & Technical Specifications -->
+    <!-- TAB 4: Model Registry -->
     <!-- ======================================================================= -->
-    <div id="tab-content-models" class="tab-panel hidden flex-1 flex flex-col gap-6">
+    <div id="tab-content-models" class="tab-panel hidden flex-1 overflow-y-auto p-4 sm:p-6 max-w-5xl mx-auto w-full space-y-6">
       
-      <!-- Registry Overview Card -->
-      <div class="glass-panel rounded-2xl p-6">
-        <h2 class="text-base font-bold text-slate-100 flex items-center gap-2 mb-1">
+      <div class="border-b border-[#12141a] pb-4">
+        <h2 class="text-lg font-bold text-white flex items-center gap-2">
           <i data-lucide="layers" class="w-5 h-5 text-cyan-400"></i>
-          Fine-Tuned SLM Models Ledger & Architecture
+          Fine-Tuned SLM Models Ledger
         </h2>
-        <p class="text-xs text-slate-400 max-w-3xl">
-          Comprehensive catalog of all small language models trained in this workspace. Each model has been evaluated for prompt compression, instruction enrichment, parameter efficiency, and runtime VRAM consumption.
+        <p class="text-xs text-[#94a3b8] mt-0.5">
+          Comprehensive specifications of all small language models fine-tuned in this workspace.
         </p>
-
-        <!-- Model Cards Grid -->
-        <div id="model-registry-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-6">
-          <!-- Populated dynamically by app.js -->
-        </div>
       </div>
 
-      <!-- Architectural Deep Dive -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div class="glass-panel rounded-2xl p-5 space-y-3">
-          <h3 class="text-sm font-bold text-purple-300 flex items-center gap-2">
-            <i data-lucide="cpu" class="w-4 h-4"></i>
-            Stage 1: Semantic Instruction Enrichment
-          </h3>
-          <p class="text-xs text-slate-400 leading-relaxed">
-            Short or vague user prompts often lead downstream LLMs to make unwarranted assumptions or return generic answers. The fine-tuned Seq2Seq model anticipates 4-5 downstream follow-up inquiries and weaves constraints, formatting rules, and edge cases directly into the refined prompt while maintaining brevity.
-          </p>
-          <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 text-[11px] font-mono text-slate-300 space-y-1">
-            <div class="text-indigo-400 font-bold">Input: "Tell me how to make a budget for a trip."</div>
-            <div class="text-emerald-400 font-bold">Output: "Could you provide a step-by-step guide on creating a comprehensive budget for a trip, including accommodation, transport, food, and activities?"</div>
-          </div>
-        </div>
-
-        <div class="glass-panel rounded-2xl p-5 space-y-3">
-          <h3 class="text-sm font-bold text-cyan-300 flex items-center gap-2">
-            <i data-lucide="minimize-2" class="w-4 h-4"></i>
-            Stage 2: TOON Token Compression Engine
-          </h3>
-          <p class="text-xs text-slate-400 leading-relaxed">
-            Standard JSON wastes 40%–60% of context tokens on repetitive keys, quotes, and punctuation. The TOON (Token-Oriented Object Notation) engine formats structured uniform arrays into dense comma-separated tabular blocks with a single declarative header, saving substantial context window and inference cost.
-          </p>
-          <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 text-[11px] font-mono text-slate-300 space-y-1">
-            <div class="text-indigo-400 font-bold">JSON: 262 tokens &rarr; 652 chars</div>
-            <div class="text-cyan-400 font-bold">TOON: 114 tokens &rarr; 293 chars (56.5% token reduction)</div>
-          </div>
-        </div>
+      <div id="model-registry-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Populated dynamically by app.js -->
       </div>
 
     </div>
@@ -711,90 +733,124 @@
     <!-- ======================================================================= -->
     <!-- TAB 5: Connectivity & Settings -->
     <!-- ======================================================================= -->
-    <div id="tab-content-settings" class="tab-panel hidden flex-1 flex flex-col gap-6">
-      <div class="glass-panel rounded-2xl p-6 max-w-3xl mx-auto w-full space-y-6">
-        <div>
-          <h2 class="text-base font-bold text-slate-100 flex items-center gap-2">
-            <i data-lucide="settings" class="w-5 h-5 text-purple-400"></i>
-            Connection & Runtime Settings
-          </h2>
-          <p class="text-xs text-slate-400">Configure connection endpoints for local and cloud LLM execution.</p>
+    <div id="tab-content-settings" class="tab-panel hidden flex-1 overflow-y-auto p-4 sm:p-6 max-w-2xl mx-auto w-full space-y-6">
+      
+      <div class="border-b border-[#12141a] pb-4">
+        <h2 class="text-lg font-bold text-white flex items-center gap-2">
+          <i data-lucide="settings" class="w-5 h-5 text-purple-400"></i>
+          Connectivity Settings
+        </h2>
+        <p class="text-xs text-[#94a3b8] mt-0.5">
+          Configure API connection endpoints for Ollama, LM Studio, and cloud LLMs.
+        </p>
+      </div>
+
+      <div class="space-y-4">
+        <!-- Ollama Config -->
+        <div class="neu-raised p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-white flex items-center gap-1.5">
+              <i data-lucide="server" class="w-4 h-4 text-emerald-400"></i>
+              Ollama Server
+            </span>
+            <span id="settings-ollama-status" class="neu-pill-badge text-[10px] text-emerald-300 font-mono">Online</span>
+          </div>
+          <div>
+            <label class="block text-[11px] text-[#94a3b8] mb-1">Ollama Base URL:</label>
+            <input type="text" id="settings-ollama-url" value="http://localhost:11434" class="w-full rounded-xl px-3 py-2 text-xs text-white font-mono">
+          </div>
         </div>
 
-        <!-- Connection Cards -->
-        <div class="space-y-4">
-          <!-- Ollama Config -->
-          <div class="p-4 rounded-xl bg-slate-900/60 border border-slate-800 space-y-3">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center space-x-2">
-                <i data-lucide="server" class="w-4 h-4 text-emerald-400"></i>
-                <span class="text-xs font-semibold text-slate-200">Local Ollama Server</span>
-              </div>
-              <span id="settings-ollama-status" class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-mono">Online</span>
-            </div>
-            <div>
-              <label class="block text-[11px] text-slate-400 mb-1">Ollama Base URL:</label>
-              <input type="text" id="settings-ollama-url" value="http://localhost:11434" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 font-mono focus:outline-none focus:border-indigo-500">
-            </div>
-            <div class="text-[11px] text-slate-400" id="settings-ollama-models-list">
-              Detected Models: <span class="font-mono text-slate-200">llama3:latest</span>
-            </div>
+        <!-- LM Studio Config -->
+        <div class="neu-raised p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-white flex items-center gap-1.5">
+              <i data-lucide="cpu" class="w-4 h-4 text-cyan-400"></i>
+              LM Studio Server
+            </span>
+            <span id="settings-lmstudio-status" class="neu-pill-badge text-[10px] text-[#94a3b8] font-mono">Standby</span>
           </div>
+          <div>
+            <label class="block text-[11px] text-[#94a3b8] mb-1">LM Studio Endpoint:</label>
+            <input type="text" id="settings-lmstudio-url" value="http://localhost:1234/v1" class="w-full rounded-xl px-3 py-2 text-xs text-white font-mono">
+          </div>
+        </div>
 
-          <!-- LM Studio Config -->
-          <div class="p-4 rounded-xl bg-slate-900/60 border border-slate-800 space-y-3">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center space-x-2">
-                <i data-lucide="cpu" class="w-4 h-4 text-cyan-400"></i>
-                <span class="text-xs font-semibold text-slate-200">Local LM Studio Server</span>
-              </div>
-              <span id="settings-lmstudio-status" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 font-mono">Offline / Standby</span>
-            </div>
-            <div>
-              <label class="block text-[11px] text-slate-400 mb-1">LM Studio Endpoint (OpenAI Compatible):</label>
-              <input type="text" id="settings-lmstudio-url" value="http://localhost:1234/v1" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 font-mono focus:outline-none focus:border-indigo-500">
-            </div>
+        <!-- Gemini Config -->
+        <div class="neu-raised p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-white flex items-center gap-1.5">
+              <i data-lucide="cloud" class="w-4 h-4 text-indigo-400"></i>
+              Google Gemini API (Cloud Fallback)
+            </span>
+            <span id="settings-gemini-status" class="neu-pill-badge text-[10px] text-[#94a3b8] font-mono">Optional</span>
           </div>
+          <div>
+            <label class="block text-[11px] text-[#94a3b8] mb-1">API Key:</label>
+            <input type="password" id="settings-gemini-key" placeholder="AIzaSy..." class="w-full rounded-xl px-3 py-2 text-xs text-white font-mono">
+          </div>
+        </div>
 
-          <!-- Gemini Config -->
-          <div class="p-4 rounded-xl bg-slate-900/60 border border-slate-800 space-y-3">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center space-x-2">
-                <i data-lucide="cloud" class="w-4 h-4 text-indigo-400"></i>
-                <span class="text-xs font-semibold text-slate-200">Google Gemini API (Cloud Fallback)</span>
-              </div>
-              <span id="settings-gemini-status" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 font-mono">Optional</span>
-            </div>
-            <div>
-              <label class="block text-[11px] text-slate-400 mb-1">GEMINI_API_KEY:</label>
-              <input type="password" id="settings-gemini-key" placeholder="AIzaSy..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 font-mono focus:outline-none focus:border-indigo-500">
-            </div>
-          </div>
-
-          <div class="flex justify-end pt-2">
-            <button onclick="saveSettings()" class="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-md transition">
-              Save & Test Connections
-            </button>
-          </div>
+        <div class="flex justify-end pt-2">
+          <button onclick="saveSettings()" class="neu-btn-primary px-6 py-2.5 rounded-xl text-xs">
+            Save Settings
+          </button>
         </div>
       </div>
+
     </div>
 
   </main>
 
   <!-- ========================================================================= -->
-  <!-- Footer -->
+  <!-- TOON Structured Data Popover / Modal (Neumorphic Soft UI Dialog) -->
   <!-- ========================================================================= -->
-  <footer class="border-t border-slate-800/80 bg-slate-950/80 py-3 text-center text-xs text-slate-500">
-    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-      <div>Prompt Optimization Middleware &bull; Dual-Stage TOON + Semantic T5</div>
-      <div class="flex items-center space-x-3 text-[11px]">
-        <span>Device: <span class="text-slate-300 font-mono">CUDA 12.4 (RTX 4070)</span></span>
-        <span>&bull;</span>
-        <span>Ollama: <span class="text-emerald-400 font-mono">Online</span></span>
+  <div id="toon-modal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="neu-raised w-full max-w-xl p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-[#2c3342]/40 pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl neu-raised flex items-center justify-center text-cyan-400">
+            <i data-lucide="braces" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-white">Structured JSON Data (TOON Compression)</h3>
+            <p class="text-[11px] text-[#94a3b8]">Tabular arrays are automatically converted to high-density TOON format.</p>
+          </div>
+        </div>
+        <button onclick="closeToonModal()" class="neu-btn p-1.5 text-[#94a3b8] hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Quick sample load pills -->
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <span class="text-[11px] text-[#94a3b8]">Sample Payloads:</span>
+        <button type="button" onclick="loadJsonSample('ecommerce')" class="neu-btn px-2.5 py-1 text-cyan-300 text-[11px]">
+          📦 Orders (5 items)
+        </button>
+        <button type="button" onclick="loadJsonSample('telemetry')" class="neu-btn px-2.5 py-1 text-cyan-300 text-[11px]">
+          🖥️ Telemetry (4 nodes)
+        </button>
+        <button type="button" onclick="clearJsonData()" class="neu-btn px-2.5 py-1 text-rose-400 hover:text-rose-300 text-[11px] ml-auto">
+          Clear
+        </button>
+      </div>
+
+      <!-- JSON Textarea Container (Tactile Inset Editor Well) -->
+      <div id="toon-editor-container">
+        <textarea id="json-data-input" rows="8" placeholder='[{"order_id": 101, "item": "Keyboard", "price": 49.99}]' class="w-full rounded-xl p-3 font-mono text-xs text-[#f1f5f9] resize-none"></textarea>
+      </div>
+
+      <div class="flex items-center justify-between pt-2 border-t border-[#2c3342]/40">
+        <span class="text-[11px] text-[#94a3b8]">30%–60% token reduction vs standard JSON</span>
+        <div class="flex items-center space-x-2">
+          <button type="button" onclick="closeToonModal()" class="neu-btn px-5 py-2 text-xs font-semibold text-white">
+            Done
+          </button>
+        </div>
       </div>
     </div>
-  </footer>
+  </div>
 
   <!-- Scripts -->
   <script src="/static/app.js"></script>
